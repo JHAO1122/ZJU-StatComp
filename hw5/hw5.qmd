@@ -1,0 +1,205 @@
+---
+title: "贝叶斯 Probit 模型的 MCMC 提议分布调优比较"
+author: "Jiahao Tian"
+format: 
+  html:
+    toc: true
+    code-fold: true
+    theme: cosmo
+  pdf:
+    pdf-engine: xelatex
+    fig-format: png
+    include-in-header:
+      text: |
+        \usepackage{xeCJK}    
+        \setCJKmainfont{Noto Sans CJK SC} 
+jupyter: julia-1.12
+---
+
+## 1. 项目设定
+
+本项目基于贝叶斯 Probit 回归模型，目的是探讨马尔可夫链蒙特卡洛方法中， Metropolis-Hastings 算法的提议分布协方差结构对马尔可夫链混合速度和采样效率的影响。
+
+考虑一个二元分类响应变量 $y_i \in \{0, 1\}$，协变量向量为 $\mathbf{z}_i$。Probit 模型假设条件概率服从标准正态分布的累积分布函数 $\Phi(\cdot)$：
+
+$P(y_i = 1 | \mathbf{z}_i, \beta) = \Phi(\mathbf{z}_i^T\beta)$
+
+给定观测数据 $\mathbf{y}$ 和设计矩阵 $\mathbf{Z}$，假设参数 $\beta$ 具有平坦的非信息先验，其对数后验概率密度函数成比例于对数似然函数：
+
+
+$\log p(\beta | \mathbf{y}, \mathbf{Z}) \propto \sum_{i=1}^n \left\{ y_i \log \Phi(\mathbf{z}_i^T\beta) + (1 - y_i) \log(1 - \Phi(\mathbf{z}_i^T\beta)) \right\}$
+
+
+在 Metropolis-Hastings 算法中，通常从一个多元正态分布中抽取候选状态：$\beta^* \sim N(\beta^{(t-1)}, \Sigma)$。本项目将对比两种不同的协方差矩阵 $\Sigma$ 设定：
+
+1. **各向同性协方差:** $\Sigma = 0.08 \cdot \mathbf{I}$。假设各参数独立且方差相同。
+2. **频率派渐近协方差:** 利用广义线性模型的渐近理论，设置 $\Sigma = 2 \cdot (\mathbf{Z}^T D \mathbf{Z})^{-1}$，其中 $(\mathbf{Z}^T D \mathbf{Z})^{-1}$ 是极大似然估计 $\hat{\beta}$ 的协方差矩阵。这种设定能考虑到后验分布中变量间的相关性结构。
+
+本项目将通过模拟数据，比较这两种提议分布在接受率和自相关性上的差异。
+
+## 2. 代码实现
+
+首先加载所需的 Julia 包，并生成用于 Probit 模型的模拟数据。
+
+### 2.1 数据生成与预估
+
+首先需要生成包含截距项在内的 4 维协变量矩阵，并利用 `GLM.jl` 拟合频率派的 Probit 模型，用来获取极大似然估计的渐近协方差矩阵 $(\mathbf{Z}^T D \mathbf{Z})^{-1}$。
+
+```{julia}
+using Random
+using Distributions
+using LinearAlgebra
+using GLM
+using StatsBase
+
+Random.seed!(42)
+n = 1000
+p = 4
+
+Z = hcat(ones(n), randn(n, p-1))
+beta_true = [0.5, -1.0, 1.5, 0.2]
+
+prob = cdf.(Normal(), Z * beta_true)
+y = [rand(Bernoulli(p_i)) for p_i in prob]
+
+glm_fit = glm(Z, y, Binomial(), ProbitLink())
+beta_mle = coef(glm_fit)
+V_mle = vcov(glm_fit) 
+
+println("频率派 MLE 估计值: ", round.(beta_mle, digits=4))
+
+```
+
+### 2.2 定义目标函数和采样方法
+下面的代码定义了 Probit 模型的对数后验函数，并编写了通用的 Metropolis-Hastings 采样方法。 为了保持数值的稳定性，在对数似然计算中加入了微小的偏移量 $ 1e-10 $ 以防止 $ log(0) $。
+
+```{julia}
+function log_posterior(beta, y, Z)
+    mu = Z * beta
+    p_val = cdf.(Normal(), mu)
+    p_val = clamp.(p_val, 1e-10, 1.0 - 1e-10) 
+    log_lik = sum(y .* log.(p_val) .+ (1 .- y) .* log.(1 .- p_val))
+    return log_lik 
+end
+
+function run_mcmc(iters, start_beta, Σ_prop, y, Z)
+    p = length(start_beta)
+    chain = zeros(iters, p)
+    chain[1, :] = start_beta
+    acc_count = 0
+    prop_dist = MvNormal(zeros(p), Symmetric(Σ_prop))
+    for t in 2:iters
+        curr_beta = chain[t-1, :]
+        proposal = curr_beta + rand(prop_dist)
+        log_alpha = log_posterior(proposal, y, Z) - log_posterior(curr_beta, y, Z)
+        if log(rand()) < log_alpha
+            chain[t, :] = proposal
+            acc_count += 1
+        else
+            chain[t, :] = curr_beta
+        end
+    end
+    acc_rate = acc_count / (iters - 1)
+    return chain, acc_rate
+end
+```
+
+### 2.3 运行两种不同提议分布 MCMC 采样
+
+现在分别使用单位阵缩放和 GLM 协方差缩放运行 MCMC 链。先从 MLE 估计值作为基准开始采样，并运行 20,000 次迭代。
+
+```{julia}
+iters = 20000
+start_val = beta_mle
+Sigma_A = 0.08 * I(p)
+chain_A, acc_A = run_mcmc(iters, start_val, Sigma_A, y, Z)
+Sigma_B = 2.0 * V_mle
+chain_B, acc_B = run_mcmc(iters, start_val, Sigma_B, y, Z)
+
+println("=== MCMC 运行结果摘要 ===")
+println("方案 A (Σ = 0.08 * I) 接受率: ", round(acc_A * 100, digits=2), "%")
+println("方案 B (Σ = 2 * V_mle) 接受率: ", round(acc_B * 100, digits=2), "%")
+
+autocor_A = [autocor(chain_A[:, j], [1])[1] for j in 1:p]
+autocor_B = [autocor(chain_B[:, j], [1])[1] for j in 1:p]
+
+println("\n滞后一阶自相关性比较:")
+println("参数\t方案A\t方案B")
+for j in 1:p
+    println("β$(j-1)\t", round(autocor_A[j], digits=4), "\t", round(autocor_B[j], digits=4))
+end
+
+```
+
+根据输出的结果可以看出：方案B的接受率明显高于方案A，且自相关性显著降低。符合预期，方案B相比方案A更有效地探索了参数空间，提供了更高效的采样结果。
+
+## 3. 结果分析与可视化
+
+为了更直观地评估提议分布形状对 MCMC 采样效率的影响，通过绘制参数的**轨迹图（Traceplot）**和**自相关函数图（ACF Plot）**来进行对比。这里以参数 $\beta_1$（真实值为 -1.0）为例。
+
+```{julia}
+#| warning: false
+#| message: false
+#| fig-width: 10
+#| fig-height: 8
+using Plots
+using StatsBase
+param_idx = 2
+param_name = "β1"
+true_val = beta_true[param_idx]
+mle_val = beta_mle[param_idx]
+
+# 绘制轨迹图 (Traceplot) 
+p_trace_A = plot(chain_A[1:2000, param_idx], label="Scheme A (Naive)", 
+                 color=:blue, alpha=0.6, title="Traceplot: Scheme A (Isotropic)",
+                 ylabel="Value", xlabel="Iteration")
+hline!(p_trace_A, [true_val], color=:red, lw=2, label="True Value", linestyle=:dash)
+hline!(p_trace_A, [mle_val], color=:black, lw=2, label="MLE Value", linestyle=:solid)
+p_trace_B = plot(chain_B[1:2000, param_idx], label="Scheme B (Tuned)", 
+                 color=:green, alpha=0.6, title="Traceplot: Scheme B (GLM Covariance)",
+                 ylabel="Value", xlabel="Iteration")
+hline!(p_trace_B, [true_val], color=:red, lw=2, label="True Value", linestyle=:dash)
+hline!(p_trace_B, [mle_val], color=:black, lw=2, label="MLE Value", linestyle=:solid)
+# 绘制自相关函数图 (ACF Plot)
+lags = 0:40
+acf_A = autocor(chain_A[:, param_idx], lags)
+acf_B = autocor(chain_B[:, param_idx], lags)
+
+p_acf = plot(lags, acf_A, label="Scheme A (Naive)", color=:blue, lw=2,
+             title="Autocorrelation Function (ACF) of $param_name",
+             xlabel="Lag", ylabel="Autocorrelation", marker=:circle)
+plot!(p_acf, lags, acf_B, label="Scheme B (Tuned)", color=:green, lw=2, marker=:square)
+hline!(p_acf, [0], color=:black, linestyle=:dash, label="")
+plot(p_trace_A, p_trace_B, p_acf, layout=(3, 1), size=(800, 900))
+```
+
+### 3.1 结论分析
+
+从上述输出的统计量和可视化图表中，我们可以得出以下清晰的结论：
+
+1. **接受率的提升：** 方案 A（各向同性提议分布）在空间中随机游走，接受率较低；方案 B 利用了 GLM 的渐近协方差矩阵，提议分布的形状符合后验分布的结构，使得算法保持合理步长，且显著提高接受率。
+2. **轨迹图表现：** 方案 A 的轨迹图呈现出明显的滞留（平行的线段）现象，说明 MC 链在探索参数空间时比较吃力。相比之下，方案 B 的轨迹表现出高频的上下震荡，迅速地覆盖了 MLE 值附近的区域，体现了较好的混合性质。
+3. **自相关性衰减速度：** 在 ACF 图中，方案 A 的自相关系数随着滞后阶数（Lag）的增加下降得非常缓慢，即使滞后几十步依然存在较强的相关性。而方案 B 的自相关系数在几个滞后阶数内就迅速衰减至接近于 0。这在本质上意味着方案 B 具有大得多的**有效样本量**，采样效率明显提高。
+
+
+通过对 Example 9.4 的复现与分析，我们从统计思想与计算实践两个维度得到了以下结论：
+
+### 4.1 实验结论
+
+1.  **提议分布的几何匹配：** 实验表明：在高维参数空间中，提议分布的形状比大小更加重要。方案 A 使用各向同性的正圆提议分布，忽略了参数间的相关性，导致采样效率低下；而方案 B 借用了频率派 GLM 的渐近协方差矩阵 $(Z'DZ)^{-1}$，使提议分布的形状与后验分布相吻合，得到更优的探索效率。
+2.  **采样效率的量化提升：** 
+
+    * **接受率：** 方案 B 的接受率显著提升，达到了随机行走 Metropolis 算法的理想区间。
+    
+    * **自相关性：** 方案 B 的滞后自相关性大幅下降。在统计学意义上，这意味着相同的迭代次数下，方案 B 产生的**有效样本量**远高于方案 A。
+
+### 4.2 统计思想
+
+在实验过程中，我们观察到 MCMC 的轨迹（Scheme B）虽然震荡非常均匀，但其中心有时会偏离真实值（True Value）。这一现象反映了两个核心统计概念的区别：
+
+* **收敛目标 vs. 真实参数：** MCMC 的目标是模拟该特定样本下的**后验分布**。由于样本量有限（$n=1000$）且存在随机抽样误差，该样本的极大似然估计值（MLE）本身就会偏离真实参数。但MCMC 准确地找到了该样本对应的 MLE，这证明了算法的**正确性**。
+* **混合速度 vs. 统计偏差：** 提议分布的调优（Scheme B）旨在提高**混合速度（Mixing）**，即缩短算法覆盖整个后验分布所需的时间，它并不改变后验分布本身的中心。偏差的大小是由数据（样本量 $n$）决定的，而采样的效率是由提议分布的协方差结构 $\Sigma$ 决定的。
+
+### 4.3 实践意义
+
+本项目展示了一种极其高效的 MCMC 调优策略：**“先频率，后贝叶斯”**。在正式运行复杂的贝叶斯模型前，先利用计算成本较低的频率派方法（如 GLM）获取参数间的相关性结构，并以此作为 MCMC 的先验导航。这种结合了频率派渐近理论与贝叶斯随机采样的混合方法，在处理高维、强相关的统计模型推断时具有很高的参考意义。

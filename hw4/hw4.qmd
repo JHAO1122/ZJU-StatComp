@@ -1,0 +1,343 @@
+---
+title: "广义线性混合模型的高维数值积分比较"
+author: "Jiahao Tian"
+format: 
+  html:
+    toc: true
+    code-fold: true
+    theme: cosmo
+  pdf:
+    pdf-engine: xelatex
+    fig-format: png
+    include-in-header:
+      text: |
+        \usepackage{xeCJK}    
+        \setCJKmainfont{Noto Sans CJK SC} 
+jupyter: julia-1.12
+---
+
+## 1.项目设定
+
+本项目通过一个具体的广义线性混合模型例子，比较用于处理高维积分的不同数值计算方法在估计边缘似然函数时的表现。
+
+考虑一个带有随机效应的泊松回归模型。假设观测数据为 $y_i$，其条件分布服从泊松分布：
+
+$$
+y_i | \mathbf{b} \sim \text{Poi}(\mu_i), \quad \log(\mu_i) = \mathbf{X}_i\beta + \mathbf{Z}_i\mathbf{b}, \quad \mathbf{b} \sim N(0, \mathbf{\Lambda}^{-1})
+$$
+
+其中 $\mathbf{\Lambda}$ 是依赖于少量参数的对角矩阵。
+
+根据模型设定，可以写出 $\mathbf{y}$ 和 $\mathbf{b}$ 的联合概率密度函数的对数形式：
+
+$$
+\log\{f(\mathbf{y}, \mathbf{b})\} = \sum_i \{y_i(\mathbf{X}_i\beta + \mathbf{Z}_i\mathbf{b}) - \exp(\mathbf{X}_i\beta + \mathbf{Z}_i\mathbf{b}) - \log(y_i!)\} - \frac{1}{2}\sum_j \lambda_j b_j^2 + \frac{1}{2}\sum_j \log(\lambda_j)
+$$
+
+在实际推断中，需要评估模型参数在任意取值下的边缘概率密度函数 $f_y(\mathbf{y})$，需要 $\mathbf{b}$ 积分掉：
+
+$$
+f_y(\mathbf{y}) = \int f(\mathbf{y}, \mathbf{b}) d\mathbf{b}
+$$
+
+但是该积分没有解析解，因此需要采用数值方法进行近似。先生成模拟数据（其中 $\mathbf{b}$ 设定为 4 维向量），随后用不同的方法计算数值积分（如拉普拉斯近似、拉普拉斯重要性采样）。
+
+## 2.代码实现
+首先需要生成模拟数据，并定义计算边缘似然函数的目标函数。
+
+```{julia}
+#| warning: false
+#| message: false
+using Random
+using Distributions
+using LinearAlgebra
+using SpecialFunctions
+
+Random.seed!(0)
+n = 50
+x = rand(Uniform(0, 1), n)
+z1 = rand([0, 1], n)
+z2 = rand([0, 1], n)
+b_true = rand(Normal(0, 1), 4)
+X = hcat(ones(n), x)
+Z = hcat(z1, 1 .- z1, z2, 1 .- z2)
+beta_true = [0.0, 3.0]
+eta = X * beta_true + Z * b_true
+mu = exp.(eta)
+y = rand.(Poisson.(mu))
+
+function lf_yb0(y, b, theta, X, Z, lambda_func)
+    p = size(X, 2)
+    beta = theta[1:p]
+    theta_rem = theta[p+1:end]
+    eta = X * beta + Z * b
+    mu = exp.(eta)
+    lam = lambda_func(theta_rem, size(Z, 2))
+    log_lik = sum(y .* eta .- mu .- logfactorial.(y))
+    log_prior = -sum(lam .* b.^2) / 2 + sum(log.(lam)) / 2
+    return log_lik + log_prior
+end
+
+var_func(theta, nb) = [theta[1], theta[1], theta[2], theta[2]]
+theta_init = [0.0, 3.0, 1.0, 1.0]
+test_val = lf_yb0(y, b_true, theta_init, X, Z, var_func)
+println("当前b值下的对数联合概率密度为: ", test_val)
+```
+
+接下来对使用同一组模拟数据尝试四种不同的数值积分方法来计算边缘似然函数的对数值，并进行比较。
+
+### 2.1 网格方法
+
+最直观的想法是将积分区域划分为网格，计算每个网格中心点的高度乘以体积。由于被积函数远离原点时趋于零，可截取 $[-5, 5]^4$ 的区域做近似。
+```{julia}
+using Optim
+using ForwardDiff
+using IterTools
+nm = 10
+m_r = 10.0 
+step_size = m_r / nm
+grid_1d = range(-m_r/2 + step_size/2, m_r/2 - step_size/2, length=nm)
+grid_4d = collect(Iterators.product(grid_1d, grid_1d, grid_1d, grid_1d))
+lf_vals_grid = zeros(length(grid_4d))
+for (i, b_vec) in enumerate(grid_4d)
+    b = [b_vec[1], b_vec[2], b_vec[3], b_vec[4]]
+    lf_vals_grid[i] = lf_yb0(y, b, theta_init, X, Z, var_func)
+end
+max_lf_grid = maximum(lf_vals_grid)
+log_integral_grid = log(sum(exp.(lf_vals_grid .- max_lf_grid))) + max_lf_grid + 4 * log(step_size)
+println("网格法估计值: ", log_integral_grid)
+
+```
+
+### 2.2 拉普拉斯近似
+
+拉普拉斯近似通过在对数后验的峰值（众数）处进行二阶泰勒展开后用一个多元正态分布来近似原始分布。
+```{julia}
+neg_log_f(b) = -lf_yb0(y, b, theta_init, X, Z, var_func)
+initial_b = zeros(4)
+opt_res = optimize(neg_log_f, initial_b, LBFGS())
+b_mode = Optim.minimizer(opt_res)
+H = ForwardDiff.hessian(neg_log_f, b_mode)
+laplace_approx = lf_yb0(y, b_mode, theta_init, X, Z, var_func) + 
+                 (4/2) * log(2*pi) - 
+                 0.5 * logdet(H)
+println("拉普拉斯近似估计值: ", laplace_approx)
+```
+
+### 2.3 蒙特卡洛积分
+在设定的超立方体 $[-5, 5]^4$ 内均匀随机撒点，用样本均值估算积分。
+```{julia}
+N_mc = 100000
+b_mc = rand(Uniform(-m_r/2, m_r/2), 4, N_mc)
+
+lf_vals_mc = zeros(N_mc)
+for i in 1:N_mc
+    lf_vals_mc[i] = lf_yb0(y, b_mc[:, i], theta_init, X, Z, var_func)
+end
+
+max_lf_mc = maximum(lf_vals_mc)
+log_volume = 4 * log(m_r)
+log_integral_mc = log(sum(exp.(lf_vals_mc .- max_lf_mc))) + max_lf_mc - log(N_mc) + log_volume
+println("蒙特卡洛估计值 (N=100000): ", log_integral_mc)
+```
+
+### 2.4 拉普拉斯重要性采样
+这是较好的方案，将拉普拉斯近似得到的多元正态分布 $N(\hat{\mathbf{b}}, \mathbf{H}^{-1})$ 作为重要性提议分布，利用它在高概率区域进行集中采样。
+```{julia}
+N_is = 10000
+proposal_dist = MvNormal(b_mode, Symmetric(inv(H)))
+b_is = rand(proposal_dist, N_is)
+log_weights = zeros(N_is)
+for i in 1:N_is
+    log_f = lf_yb0(y, b_is[:, i], theta_init, X, Z, var_func)
+    log_q = logpdf(proposal_dist, b_is[:, i])
+    log_weights[i] = log_f - log_q
+end
+max_lw = maximum(log_weights)
+log_integral_is = log(sum(exp.(log_weights .- max_lw))) + max_lw - log(N_is)
+
+println("拉普拉斯重要性采样估计值 (N=10000): ", log_integral_is)
+```
+
+
+## 3.结果分析
+
+为了更全面地评估上述四种方法，还需要对比**数值稳定性（方差）**和**计算效率**两个维度。
+
+### 3.1 估计量的稳定性对比
+其中简单蒙特卡洛和拉普拉斯重要性采样都是基于随机抽样的方法。为了比较它们的稳定性，对这两种方法各重复进行 50 次独立实验（其中 Simple MC 每次抽取 100000 个点，Laplace IS 每次仅抽取 10000 个点），同时将拉普拉斯近似方法作为baseline，并绘制结果的分布图。
+```{julia}
+using StatsPlots
+using StatsBase
+n_rep = 50
+res_mc = zeros(n_rep)
+res_is = zeros(n_rep)
+proposal_dist = MvNormal(b_mode, Symmetric(inv(H)))
+
+for k in 1:n_rep
+    b_mc_rep = rand(Uniform(-m_r/2, m_r/2), 4, N_mc)
+    lf_mc_rep = [lf_yb0(y, b_mc_rep[:, i], theta_init, X, Z, var_func) for i in 1:N_mc]
+    max_mc = maximum(lf_mc_rep)
+    res_mc[k] = log(sum(exp.(lf_mc_rep .- max_mc))) + max_mc - log(N_mc) + log_volume
+  
+    b_is_rep = rand(proposal_dist, N_is)
+    lw_rep = zeros(N_is)
+    for i in 1:N_is
+        lw_rep[i] = lf_yb0(y, b_is_rep[:, i], theta_init, X, Z, var_func) - logpdf(proposal_dist, b_is_rep[:, i])
+    end
+    max_is = maximum(lw_rep)
+    res_is[k] = log(sum(exp.(lw_rep .- max_is))) + max_is - log(N_is)
+end
+
+p1 = boxplot(["Simple MC (N=100k)"], res_mc, legend=false, ylabel="Log Integral Value", 
+             color=:lightblue, outliercolor=:red, title="Comparison of Estimation Stability")
+dotplot!(p1, ["Simple MC (N=100k)"], res_mc, color=:blue, alpha=0.5)
+
+boxplot!(p1, ["Laplace IS (N=10k)"], res_is, color=:lightgreen)
+dotplot!(p1, ["Laplace IS (N=10k)"], res_is, color=:green, alpha=0.5)
+
+hline!(p1, [laplace_approx], line=(:red, :dash, 2), label="Laplace Approx (Baseline)")
+
+display(p1)
+
+```
+
+可以观察到，在50次的重复实验中，简单蒙特卡洛方法的估计值分布较为分散，存在较大的方差，而拉普拉斯重要性采样的估计值则更为集中，显示出更好的稳定性（甚至MC方法的采样点高一个数量级）。因为拉普拉斯重要性采样通过在高概率区域进行集中采样，有效地减少了估计的方差。作为baseline的拉普拉斯近似方法的估计值则是一个固定值，显示在图中作为参考线，可以看出拉普拉斯重要性采样的估计值大多集中在接近拉普拉斯近似的水平，而简单蒙特卡洛方法的估计值则有较大的波动，部分甚至偏离较远。
+
+### 3.2 计算效率对比 (Computational Efficiency)
+
+除了估计的稳定性，算法效率也是需要考虑的重要因素。通过 Julia 内置的 `@elapsed` 宏来测量这四种方法在单次运行中的实际计算时间，并进行可视化对比。
+
+```{julia}
+using StatsPlots
+
+N_common = 10000  
+N_mc = N_common
+N_is = N_common
+
+let
+    dummy_b = zeros(4)
+    _ = optimize(neg_log_f, dummy_b, LBFGS())
+    _ = ForwardDiff.hessian(neg_log_f, dummy_b)
+    dummy_dist = MvNormal(dummy_b, I(4))
+    _ = rand(dummy_dist, 10)
+    _ = logpdf(dummy_dist, dummy_b)
+    _ = lf_yb0(y, dummy_b, theta_init, X, Z, var_func)
+end
+
+time_grid = @elapsed begin
+    lf_vals_grid_temp = zeros(length(grid_4d))
+    for (i, b_vec) in enumerate(grid_4d)
+        b = [b_vec[1], b_vec[2], b_vec[3], b_vec[4]]
+        lf_vals_grid_temp[i] = lf_yb0(y, b, theta_init, X, Z, var_func)
+    end
+    max_lf_grid_temp = maximum(lf_vals_grid_temp)
+    log(sum(exp.(lf_vals_grid_temp .- max_lf_grid_temp))) + max_lf_grid_temp + 4 * log(step_size)
+end
+
+time_laplace = @elapsed begin
+    opt_res_temp = optimize(neg_log_f, zeros(4), LBFGS())
+    b_mode_temp = Optim.minimizer(opt_res_temp)
+    H_temp = ForwardDiff.hessian(neg_log_f, b_mode_temp)
+    lf_yb0(y, b_mode_temp, theta_init, X, Z, var_func) + (4/2) * log(2*pi) - 0.5 * logdet(H_temp)
+end
+
+time_mc = @elapsed begin
+    b_mc_temp = rand(Uniform(-m_r/2, m_r/2), 4, N_mc)
+    lf_vals_mc_temp = [lf_yb0(y, b_mc_temp[:, i], theta_init, X, Z, var_func) for i in 1:N_mc]
+    max_lf_mc_temp = maximum(lf_vals_mc_temp)
+    log(sum(exp.(lf_vals_mc_temp .- max_lf_mc_temp))) + max_lf_mc_temp - log(N_mc) + log_volume
+end
+
+time_is = @elapsed begin
+    opt_res_is = optimize(neg_log_f, zeros(4), LBFGS())
+    b_mode_is = Optim.minimizer(opt_res_is)
+    H_is = ForwardDiff.hessian(neg_log_f, b_mode_is)
+    prop_dist_temp = MvNormal(b_mode_is, Symmetric(inv(H_is)))
+    
+    b_is_temp = rand(prop_dist_temp, N_is)
+    lw_temp = zeros(N_is)
+    for i in 1:N_is
+        lw_temp[i] = lf_yb0(y, b_is_temp[:, i], theta_init, X, Z, var_func) - logpdf(prop_dist_temp, b_is_temp[:, i])
+    end
+    max_lw_temp = maximum(lw_temp)
+    log(sum(exp.(lw_temp .- max_lw_temp))) + max_lw_temp - log(N_is)
+end
+
+methods_labels = ["Grid\n(N=10k)", "Laplace\n(Approx)", "Simple MC\n(N=10k)", "Laplace IS\n(N=10k)"]
+times = [time_grid, time_laplace, time_mc, time_is]
+
+p2 = bar(methods_labels, times, 
+         title = "Execution Time Comparison (Fair N=10,000)", 
+         ylabel = "Time (seconds)", 
+         legend = false,
+         color = [:grey, :red, :blue, :green],
+         alpha = 0.7)
+
+display(p2)
+```
+
+在计算算法效率之前，先进行了一些预热操作（如优化和随机数生成），确保测量出的时间准确反映算法本身的性能。可以看到作为基线的拉普拉斯近似方法的计算时间最短，因为它只需要在众数处进行一次函数评估和一次 Hessian 计算。而拉普拉斯重要性采样的运行时间相较于网格方法和简单蒙特卡洛方法更短，主要是因为它在高概率区域进行集中采样，减少了无效样本的计算。可以得出结论：拉普拉斯重要性采样在效率和稳定性上都达到了较好的状态。
+
+### 3.3 四种方法的综合对比
+
+为了更直观地纵览所有方法的表现，我们将两种确定性方法（网格法、拉普拉斯近似）与两种随机性方法（蒙特卡洛、重要性采样）的单次运行结果和计算特征进行了汇总：
+
+```{julia}
+using DataFrames
+summary_df = DataFrame(
+    Method = [
+        "网格法 (Midpoint Grid)", 
+        "拉普拉斯近似 (Laplace Approx)", 
+        "简单蒙特卡洛 (Simple MC)", 
+        "拉普拉斯重要性采样 (Laplace IS)"
+    ],
+    Algorithm_Type = [
+        "确定性 (Deterministic)", 
+        "确定性 (Deterministic)", 
+        "随机性 (Stochastic)", 
+        "随机性 (Stochastic)"
+    ],
+    Evaluations_N = [
+        "10,000 (10^4)", 
+        "极少 (仅需优化与求导)", 
+        "100,000", 
+        "10,000"
+    ],
+    Estimated_Value = [
+        round(log_integral_grid, digits=4), 
+        round(laplace_approx, digits=4), 
+        round(log_integral_mc, digits=4), 
+        round(log_integral_is, digits=4)
+    ],
+    Variance_Status = [
+        "无方差", 
+        "无方差", 
+        "方差极大", 
+        "方差极小"
+    ]
+)
+using Markdown
+Markdown.parse(
+    "| 方法 | 算法类型 | 目标函数评估次数 (N) | 积分对数估计值 | 稳定性表现 |\n" *
+    "| :--- | :--- | :--- | :--- | :--- |\n" *
+    join(["| " * join(Tuple(row), " | ") * " |" for row in eachrow(summary_df)], "\n")
+)
+```
+
+
+## 4.总结
+
+本作业通过用四种数值积分计算方法估计广义线性混合模型中边缘似然函数的对数值，比较了它们在稳定性和效率上的表现，让我们在统计模型的数值推断得到了以下结论：
+
+1. 高维空间的维度灾难：
+网格法在 4 维空间下已显示出其局限性。即使在每个维度仅取 10 个点的情况下，计算量已达到 $10^4$ 次，且由于无法精准估计被积函数的局部特征，其结果存在较大的系统性偏差。
+
+2. 解析近似:
+拉普拉斯近似展现了极高的计算效能比。它通过寻找对数后验分布的众数 $\hat{\mathbf{b}}$ 并利用海森矩阵构造二阶泰勒展开，在极短的时间内给出了一个高质量的基准值。
+
+3. 重要性采样的优势：
+对比实验显示，拉普拉斯重要性采样在估计的稳定性上明显优于简单蒙特卡洛方法。通过在高概率区域进行集中采样，重要性采样显著降低了估计的方差，使得即使在较少的样本量下也能得到接近拉普拉斯近似的结果。且计算效率也较优。
+
+4. 编程语言：
+通过使用 Julia 编程语言及其 ForwardDiff.jl 和 Optim.jl 包等数值计算包，用低成本获得精确的海森矩阵，提升了数值模拟的效率和稳定性；且 Julia 相比其他语言具有更高的性能。

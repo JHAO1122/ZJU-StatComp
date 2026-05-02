@@ -1,0 +1,274 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\usepackage{framed}
+\definecolor{shadecolor}{RGB}{248,248,248}
+\newenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{0.94,0.16,0.16}{#1}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\BuiltInTok}[1]{#1}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{0.64,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\ImportTok}[1]{#1}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textit{#1}}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.00,0.00,0.00}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={统计计算作业：线性同余发生器 (LCG)},
+  pdfauthor={Jiahao Tian},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\title{统计计算作业：线性同余发生器 (LCG)}
+\author{Jiahao Tian}
+\date{2026-03-25}
+
+\begin{document}
+\maketitle
+
+\section{实验背景与LCG的构造}\label{ux5b9eux9a8cux80ccux666fux4e0elcgux7684ux6784ux9020}
+
+\begin{verbatim}
+线性同余发生器（LCG）是一种经典的伪随机数算法，其递推公式为X_{n+1} = (a * X_n + c) \quad mod m根据查阅的资料，我了解到有两个经典的LCG。因此为评估不同参数选择对随机数生成质量的影响，本次作业采用两个LCG：
+·LCG1 : a = 16807, c = 0, m = 2^31 - 1 （广泛使用）
+·LCG2 : a = 65539, c = 0, m = 2^31 （可能存在缺陷）
+将序列除以m，将其映射到（0,1）区间上进行后续检验。
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{generate\_lcgf }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(n, seed, a, c, m)\{}
+\NormalTok{  x }\OtherTok{\textless{}{-}} \FunctionTok{numeric}\NormalTok{(n)}
+\NormalTok{  x[}\DecValTok{1}\NormalTok{] }\OtherTok{\textless{}{-}}\NormalTok{ seed}
+  \ControlFlowTok{for}\NormalTok{ (i }\ControlFlowTok{in} \DecValTok{2}\SpecialCharTok{:}\NormalTok{n)\{}
+\NormalTok{    x[i] }\OtherTok{\textless{}{-}}\NormalTok{ (a }\SpecialCharTok{*}\NormalTok{ x[i}\DecValTok{{-}1}\NormalTok{] }\SpecialCharTok{+}\NormalTok{ c) }\SpecialCharTok{\%\%}\NormalTok{ m}
+\NormalTok{  \}}
+  \FunctionTok{return}\NormalTok{(x}\SpecialCharTok{/}\NormalTok{m)}
+\NormalTok{\}}
+
+\NormalTok{n\_samples }\OtherTok{\textless{}{-}} \DecValTok{10000}
+\NormalTok{ini\_seed }\OtherTok{\textless{}{-}} \DecValTok{12345}
+\NormalTok{seq1 }\OtherTok{\textless{}{-}} \FunctionTok{generate\_lcgf}\NormalTok{(n\_samples, ini\_seed, }\AttributeTok{a =} \DecValTok{16807}\NormalTok{, }\AttributeTok{c =} \DecValTok{0}\NormalTok{, }\AttributeTok{m =} \DecValTok{2}\SpecialCharTok{\^{}}\DecValTok{31{-}1}\NormalTok{)}
+\NormalTok{seq2 }\OtherTok{\textless{}{-}} \FunctionTok{generate\_lcgf}\NormalTok{(n\_samples, ini\_seed, }\AttributeTok{a =} \DecValTok{65539}\NormalTok{, }\AttributeTok{c =} \DecValTok{0}\NormalTok{, }\AttributeTok{m =} \DecValTok{2}\SpecialCharTok{\^{}}\DecValTok{31}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\section{均匀分布的假设检验}\label{ux5747ux5300ux5206ux5e03ux7684ux5047ux8bbeux68c0ux9a8c}
+
+\begin{verbatim}
+使用Kolmogorov-Smirnov(KS)检验和卡方检验检验序列是否服从(0,1)上的均匀分布。零假设为序列服从(0,1)上的均匀分布。
+\end{verbatim}
+
+\subsection{1.KS检验}\label{ksux68c0ux9a8c}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ks.test}\NormalTok{(seq1, }\StringTok{"punif"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 
+##  Asymptotic one-sample Kolmogorov-Smirnov test
+## 
+## data:  seq1
+## D = 0.0066863, p-value = 0.7626
+## alternative hypothesis: two-sided
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{ks.test}\NormalTok{(seq2, }\StringTok{"punif"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 
+##  Asymptotic one-sample Kolmogorov-Smirnov test
+## 
+## data:  seq2
+## D = 0.0061311, p-value = 0.8465
+## alternative hypothesis: two-sided
+\end{verbatim}
+
+\subsection{2.卡方检验}\label{ux5361ux65b9ux68c0ux9a8c}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{chisq\_test }\OtherTok{\textless{}{-}} \ControlFlowTok{function}\NormalTok{(sequence, }\AttributeTok{num\_bins =} \DecValTok{10}\NormalTok{)\{}
+\NormalTok{  hist\_data }\OtherTok{\textless{}{-}} \FunctionTok{hist}\NormalTok{(sequence, }\AttributeTok{breaks =} \FunctionTok{seq}\NormalTok{(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, }\AttributeTok{length.out =}\NormalTok{ num\_bins }\SpecialCharTok{+} \DecValTok{1}\NormalTok{), }\AttributeTok{plot =} \ConstantTok{FALSE}\NormalTok{)}
+\NormalTok{  observed\_freq }\OtherTok{\textless{}{-}}\NormalTok{ hist\_data}\SpecialCharTok{$}\NormalTok{counts}
+\NormalTok{  expected\_prob }\OtherTok{\textless{}{-}} \FunctionTok{rep}\NormalTok{(}\DecValTok{1}\SpecialCharTok{/}\NormalTok{num\_bins, num\_bins)}
+  \FunctionTok{return}\NormalTok{(}\FunctionTok{chisq.test}\NormalTok{(}\AttributeTok{x =}\NormalTok{ observed\_freq, }\AttributeTok{p =}\NormalTok{ expected\_prob))}
+\NormalTok{\}}
+\FunctionTok{chisq\_test}\NormalTok{(seq1)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 
+##  Chi-squared test for given probabilities
+## 
+## data:  observed_freq
+## X-squared = 6.522, df = 9, p-value = 0.6867
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{chisq\_test}\NormalTok{(seq2)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{verbatim}
+## 
+##  Chi-squared test for given probabilities
+## 
+## data:  observed_freq
+## X-squared = 2.482, df = 9, p-value = 0.9814
+\end{verbatim}
+
+\subsection{结果分析}\label{ux7ed3ux679cux5206ux6790}
+
+\begin{verbatim}
+从上面输出的结果可以看出，两个LCG在一维的KS检验和卡方检验中通常都能达到大于0.05的p-value，意味着在显著性水平0.05的情况下不能拒绝原假设。两者在一维空间都表现出了良好的均匀性。
+\end{verbatim}
+
+\section{相邻元素的依赖分析}\label{ux76f8ux90bbux5143ux7d20ux7684ux4f9dux8d56ux5206ux6790}
+
+\begin{verbatim}
+在一维空间看似均匀的伪随机数，在多维空间中可能会暴露出缺陷。通过绘制二维滞后图和三维散点图来观察相邻元素的依赖性。
+\end{verbatim}
+
+\subsection{二维图像}\label{ux4e8cux7ef4ux56feux50cf}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{))}
+\FunctionTok{plot}\NormalTok{(seq1[}\SpecialCharTok{{-}}\NormalTok{n\_samples], seq1[}\SpecialCharTok{{-}}\DecValTok{1}\NormalTok{], }
+     \AttributeTok{pch =} \DecValTok{20}\NormalTok{, }\AttributeTok{col =} \FunctionTok{rgb}\NormalTok{(}\DecValTok{0}\NormalTok{, }\DecValTok{0}\NormalTok{, }\DecValTok{0}\NormalTok{, }\FloatTok{0.2}\NormalTok{), }\AttributeTok{cex =} \FloatTok{0.5}\NormalTok{,}
+     \AttributeTok{xlab =} \StringTok{"X[i]"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"X[i+1]"}\NormalTok{, }
+     \AttributeTok{main =} \StringTok{"LCG1 二维空间依赖性分析"}\NormalTok{)}
+\FunctionTok{plot}\NormalTok{(seq2[}\SpecialCharTok{{-}}\NormalTok{n\_samples], seq2[}\SpecialCharTok{{-}}\DecValTok{1}\NormalTok{], }
+     \AttributeTok{pch =} \DecValTok{20}\NormalTok{, }\AttributeTok{col =} \FunctionTok{rgb}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{0}\NormalTok{, }\DecValTok{0}\NormalTok{, }\FloatTok{0.2}\NormalTok{), }\AttributeTok{cex =} \FloatTok{0.5}\NormalTok{,}
+     \AttributeTok{xlab =} \StringTok{"X[i]"}\NormalTok{, }\AttributeTok{ylab =} \StringTok{"X[i+1]"}\NormalTok{, }
+     \AttributeTok{main =} \StringTok{"LCG2 二维空间依赖性分析"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{hw2_files/figure-latex/unnamed-chunk-4-1.pdf}}
+\#\# 三维图像
+
+\begin{verbatim}
+第二个线性同余发生器的缺陷在于其生成的三维坐标点会完全落在 15 个平行的二维平面上。观察图像可以看到第二张图片呈现出了切片状态。
+\end{verbatim}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{library}\NormalTok{(scatterplot3d)}
+
+\FunctionTok{par}\NormalTok{(}\AttributeTok{mfrow =} \FunctionTok{c}\NormalTok{(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{))}
+
+\FunctionTok{scatterplot3d}\NormalTok{(seq1[}\DecValTok{1}\SpecialCharTok{:}\NormalTok{(n\_samples}\DecValTok{{-}2}\NormalTok{)], seq1[}\DecValTok{2}\SpecialCharTok{:}\NormalTok{(n\_samples}\DecValTok{{-}1}\NormalTok{)], seq1[}\DecValTok{3}\SpecialCharTok{:}\NormalTok{n\_samples],}
+              \AttributeTok{pch =} \DecValTok{16}\NormalTok{, }\AttributeTok{cex.symbols =} \FloatTok{0.3}\NormalTok{, }\AttributeTok{color =} \FunctionTok{rgb}\NormalTok{(}\DecValTok{0}\NormalTok{,}\DecValTok{0}\NormalTok{,}\DecValTok{0}\NormalTok{,}\FloatTok{0.1}\NormalTok{),}
+              \AttributeTok{main =} \StringTok{"LCG1三维空间依赖性分析"}\NormalTok{, }\AttributeTok{angle =} \DecValTok{45}\NormalTok{)}
+
+\FunctionTok{scatterplot3d}\NormalTok{(seq2[}\DecValTok{1}\SpecialCharTok{:}\NormalTok{(n\_samples}\DecValTok{{-}2}\NormalTok{)], seq2[}\DecValTok{2}\SpecialCharTok{:}\NormalTok{(n\_samples}\DecValTok{{-}1}\NormalTok{)], seq2[}\DecValTok{3}\SpecialCharTok{:}\NormalTok{n\_samples],}
+              \AttributeTok{pch =} \DecValTok{16}\NormalTok{, }\AttributeTok{cex.symbols =} \FloatTok{0.3}\NormalTok{, }\AttributeTok{color =} \FunctionTok{rgb}\NormalTok{(}\DecValTok{1}\NormalTok{,}\DecValTok{0}\NormalTok{,}\DecValTok{0}\NormalTok{,}\FloatTok{0.1}\NormalTok{),}
+              \AttributeTok{main =} \StringTok{"LCG2三维空间依赖性分析"}\NormalTok{, }\AttributeTok{angle =} \DecValTok{120}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\pandocbounded{\includegraphics[keepaspectratio]{hw2_files/figure-latex/unnamed-chunk-5-1.pdf}}
+
+\subsection{总结}\label{ux603bux7ed3}
+
+\begin{verbatim}
+绘制出的图像结果证明，尽管LCG2在一维假设检验中似乎是一个合格的均匀分布，但它在更高维度上存在严重的序列依赖性；但是相比之下，LCG1在多维空间中表现得更像真正的随机噪声。
+\end{verbatim}
+
+\end{document}

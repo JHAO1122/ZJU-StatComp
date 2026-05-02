@@ -1,0 +1,107 @@
+---
+title: "统计计算作业：线性同余发生器 (LCG)"
+author: "Jiahao Tian"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    df_print: paged
+  word_document: default
+  pdf_document: default
+---
+# 实验背景与LCG的构造
+```
+线性同余发生器（LCG）是一种经典的伪随机数算法，其递推公式为X_{n+1} = (a * X_n + c) \quad mod m根据查阅的资料，我了解到有两个经典的LCG。因此为评估不同参数选择对随机数生成质量的影响，本次作业采用两个LCG：
+·LCG1 : a = 16807, c = 0, m = 2^31 - 1 （广泛使用）
+·LCG2 : a = 65539, c = 0, m = 2^31 （可能存在缺陷）
+将序列除以m，将其映射到（0,1）区间上进行后续检验。
+```
+```{r}
+generate_lcgf <- function(n, seed, a, c, m){
+  x <- numeric(n)
+  x[1] <- seed
+  for (i in 2:n){
+    x[i] <- (a * x[i-1] + c) %% m
+  }
+  return(x/m)
+}
+
+n_samples <- 10000
+ini_seed <- 12345
+seq1 <- generate_lcgf(n_samples, ini_seed, a = 16807, c = 0, m = 2^31-1)
+seq2 <- generate_lcgf(n_samples, ini_seed, a = 65539, c = 0, m = 2^31)
+
+```
+
+# 均匀分布的假设检验
+```
+使用Kolmogorov-Smirnov(KS)检验和卡方检验检验序列是否服从(0,1)上的均匀分布。零假设为序列服从(0,1)上的均匀分布。
+```
+## 1.KS检验
+```{r}
+ks.test(seq1, "punif")
+ks.test(seq2, "punif")
+
+
+```
+## 2.卡方检验
+```{r}
+chisq_test <- function(sequence, num_bins = 10){
+  hist_data <- hist(sequence, breaks = seq(0, 1, length.out = num_bins + 1), plot = FALSE)
+  observed_freq <- hist_data$counts
+  expected_prob <- rep(1/num_bins, num_bins)
+  return(chisq.test(x = observed_freq, p = expected_prob))
+}
+chisq_test(seq1)
+chisq_test(seq2)
+
+```
+## 结果分析
+```
+从上面输出的结果可以看出，两个LCG在一维的KS检验和卡方检验中通常都能达到大于0.05的p-value，意味着在显著性水平0.05的情况下不能拒绝原假设。两者在一维空间都表现出了良好的均匀性。
+```
+# 相邻元素的依赖分析
+
+```
+在一维空间看似均匀的伪随机数，在多维空间中可能会暴露出缺陷。通过绘制二维滞后图和三维散点图来观察相邻元素的依赖性。
+```
+## 二维图像
+```{r}
+par(mfrow = c(1, 2))
+plot(seq1[-n_samples], seq1[-1], 
+     pch = 20, col = rgb(0, 0, 0, 0.2), cex = 0.5,
+     xlab = "X[i]", ylab = "X[i+1]", 
+     main = "LCG1 二维空间依赖性分析")
+plot(seq2[-n_samples], seq2[-1], 
+     pch = 20, col = rgb(1, 0, 0, 0.2), cex = 0.5,
+     xlab = "X[i]", ylab = "X[i+1]", 
+     main = "LCG2 二维空间依赖性分析")
+```
+## 三维图像
+```
+第二个线性同余发生器的缺陷在于其生成的三维坐标点会完全落在 15 个平行的二维平面上。观察图像可以看到第二张图片呈现出了切片状态。
+```
+```{r}
+
+library(scatterplot3d)
+
+par(mfrow = c(1, 2))
+
+scatterplot3d(seq1[1:(n_samples-2)], seq1[2:(n_samples-1)], seq1[3:n_samples],
+              pch = 16, cex.symbols = 0.3, color = rgb(0,0,0,0.1),
+              main = "LCG1三维空间依赖性分析", angle = 45)
+
+scatterplot3d(seq2[1:(n_samples-2)], seq2[2:(n_samples-1)], seq2[3:n_samples],
+              pch = 16, cex.symbols = 0.3, color = rgb(1,0,0,0.1),
+              main = "LCG2三维空间依赖性分析", angle = 120)
+
+```
+
+## 总结
+```
+绘制出的图像结果证明，尽管LCG2在一维假设检验中似乎是一个合格的均匀分布，但它在更高维度上存在严重的序列依赖性；但是相比之下，LCG1在多维空间中表现得更像真正的随机噪声。
+```
+
+
+
+
+

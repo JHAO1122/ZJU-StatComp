@@ -1,0 +1,174 @@
+---
+title: "标准化的重要性采样在贝叶斯统计推断中的应用"
+author: "Jiahao Tian"
+format: 
+  html:
+    toc: true
+    code-fold: true
+    theme: cosmo
+  pdf:
+    pdf-engine: xelatex
+    fig-format: png
+    include-in-header:
+      text: |
+        \usepackage{xeCJK}    
+        \setCJKmainfont{Noto Sans CJK SC} 
+jupyter: julia-1.12
+---
+
+## 1.项目设定
+
+本项目实现了贝叶斯统计推断中的重要性采样方法，具体设定如下：假设观测样本为 $Y_j$，总试验次数为 $n_j$，数据服从均值参数 $\eta$ 和精度参数 $K$的贝塔—二项分布。
+
+目标是计算对数精度参数的后验期望：
+
+$$E(\ln K | \boldsymbol{Y})$$
+
+为了解除参数取值限制 $K > 0$ 和 $\eta \in (0, 1)$，需要进行变量代换：$\alpha = \ln K$ 和 $\beta = \ln \frac{\eta}{1-\eta}$。
+
+未归一化的后验参数变换为：
+$$p(\alpha, \beta | \boldsymbol{Y}) \propto \frac{e^\alpha}{(1+e^\alpha)^2} \prod_{j=1}^n \frac{B(e^\alpha \frac{e^\beta}{1+e^\beta} + y_j, e^\alpha(1-\frac{e^\beta}{1+e^\beta}) + n_j - y_j)}{B(e^\alpha \frac{e^\beta}{1+e^\beta}, e^\alpha(1-\frac{e^\beta}{1+e^\beta}))}$$
+
+使用自由度为 4 的 t 分布 $t(4)$ 作为试抽样分布 $g(\cdot)$ 进行重要性抽样。
+
+## 2.代码实现
+
+本项目的实现主要由Julia编程语言完成，此语言既有R与python的简洁性（丰富的统计包），又有C++的高性能，适合进行统计计算相关工作。同时借助Quarto提供的强大生态系统，能够像Rmd一样实现代码、文本和可视化的集成。
+
+```{julia}
+using Distributions
+using Random
+using SpecialFunctions: logbeta
+using StatsFuns: logistic, log1pexp
+
+function log_tran_density(alpha::Float64, beta::Float64, y::Vector{Int}, n::Vector{Int})
+    K = exp(alpha)
+    eta = logistic(beta)
+    log_prior_first = alpha - 2 * log1pexp(alpha)  
+    log_prior_second = 0.0
+    for i in eachindex(y)
+        term1 = logbeta(K * eta + y[i], K * (1 - eta) + n[i] - y[i])
+        term2 = logbeta(K * eta, K * (1 - eta))
+        log_prior_second += term1 - term2   
+    end
+    return log_prior_first + log_prior_second
+end
+
+function compute_expected_InK(y::Vector{Int}, n::Vector{Int}; num_samples::Int)
+    proposed_distr = TDist(4)
+    alphas = rand(proposed_distr, num_samples)
+    betas = rand(proposed_distr, num_samples)
+    log_weights = zeros(num_samples)
+    for i in 1:num_samples
+        log_p = log_tran_density(alphas[i], betas[i], y, n)
+        log_g = logpdf(proposed_distr, alphas[i]) + logpdf(proposed_distr, betas[i])
+        log_weights[i] = log_p - log_g
+    end
+
+    max_log_weight = maximum(log_weights)
+    weights = exp.(log_weights .- max_log_weight)
+    normalized_weights = weights ./ sum(weights)
+
+    expected_alpha = sum(normalized_weights .* alphas)
+    return expected_alpha, alphas, normalized_weights
+end
+```
+
+```{julia}
+Random.seed!(67656)
+n_data = rand(10:100, 10)
+y_data = [rand(0:nj) for nj in n_data]
+
+println("模拟参数 n_j: ", n_data)
+println("模拟参数 y_j: ", y_data)
+
+N = 100_000
+@time estimate, alphas, normalized_weights = compute_expected_InK(y_data, n_data, num_samples=N)
+println("估计的 E(ln K | Y): ", round(estimate, digits=4))
+
+```
+
+## 3.结果分析
+接下来，我们将会通过理论分析、可视化等方式对我们的贝叶斯统计推断结果进行深入分析，评估重要性采样方法的准确性和收敛性。
+
+### ESS(有效样本量)分析
+```{julia}
+ESS = 1.0 / sum(normalized_weights .^ 2)
+println("总抽样次数 N: ", N)
+println("有效样本量 (ESS): ", round(ESS, digits=2))
+println("抽样效率 (ESS/N): ", round(ESS / N * 100, digits=2), "%")
+```
+
+模型收敛性与诊断分析：
+
+对于 $N = 100,000$ 的重要性抽样，计算的有效样本量（ESS）结果显示 $ESS \approx 9652$，抽样效率约为 $9.65\%$。 
+
+结果表明：
+
+1. 权重合理有效：尽管目标后验分布极其复杂，但选择的 $t(4)$ 试抽样分布因其较厚的尾部特性，成功覆盖了目标分布的高概率区域，产生了近万个有效独立样本。
+
+2. 估计值稳健：接近 $10^4$ 级别的有效样本量，足以将蒙特卡洛的估计误差降至较低水平，可以保证参数 $E(\ln K | \boldsymbol{Y})$ 估计结果的可靠性。
+
+### 目标参数的后验分布图像
+
+接下来我们可以通过直方图绘制经验后验分布，标注出估计期望的位置，可视化地展现重要性采样的结果。
+```{julia}
+using Plots
+gr()
+p1 = histogram(alphas, weights=normalized_weights, 
+               bins=100, normalize=true, 
+               color=:skyblue, edgecolor=:white,
+               xlabel="alpha (ln K)", ylabel="Density",
+               title="Posterior Distribution of alpha",
+               label="Weighted Samples", legend=:topright)
+vline!(p1, [estimate], color=:red, linewidth=2, label="Expected Value")
+p1
+```
+
+### 收敛性分析
+为了评估重要性采样的收敛性，可以通过抽样次数 $N$ 来观察估计值的稳定性。正常情况下，随着 $N$ 的增加，估计值应该趋于稳定（某个常数），且误差逐渐减小。
+```{julia}
+cumulative_weights = cumsum(normalized_weights)
+cumulative_alpha_weighted = cumsum(alphas .* normalized_weights)
+running_estimate = cumulative_alpha_weighted[10:end] ./ cumulative_weights[10:end]
+sample_steps = 10:N
+step_size = 100
+p2 = plot(sample_steps[1:step_size:end], running_estimate[1:step_size:end], 
+          xlabel="Number of Samples", ylabel="Running Estimate of E(ln K | Y)", 
+          title="Convergence of Importance Sampling Estimate", 
+          label="Running Estimate", color=:blue)
+hline!(p2, [estimate], color=:red, linestyle=:dash, label="Final Estimate")
+p2
+```
+
+可以观察到，在100000次抽样后，估计值趋于稳定，且与最终估计值接近，表明重要性采样方法在本项目中的应用是有效的。
+
+### 权重分布分析
+
+我们可以通过画出最大的权重分布来分析重要性采样的效果。如果权重分布集中在少数样本上，会导致估计的方差过高。
+```{julia}
+sorted_weights = sort(normalized_weights, rev=true)
+p3 = bar(1:100, sorted_weights[1:100], 
+         xlabel="Sample Index (sorted by weight)", ylabel="Normalized Weight", 
+         title="Top 100 Normalized Weights", color=:orange)
+println("最大权重占总权重的比例: ", round(sorted_weights[1] * 100, digits=4), "%")
+println("前 10 个最大样本占据了总权重的: ", round(sum(sorted_weights[1:10]) * 100, digits=2), "%")
+p3
+```
+权重分布分析：
+
+最大单样本权重仅占总权重的 0.0227%，且前 10 个最大权重之和也仅占 0.23%。这样的结果表明采样的效率极高，没有出现权重过多集中的问题，因此数值稳定性高，对随机种子的选取不敏感，估计结果有较高的稳定性。
+
+## 4.总结
+
+通过对贝塔-二项分布后验参数的标准化重要性采样，本项目成功估计了精度参数对数的后验期望 $E(\ln K | \boldsymbol{Y})$。基于上述实验结果，可以得出以下结论：
+
+1. 实验得到的估计值在 $N=100,000$ 的样本量下表现出了较高的稳定性。收敛图显示，随着采样次数的增加，均值最终趋于平稳，证明了样本量足以消除随机性的影响。
+
+2. 采样效率与权重质量较高：
+
+* **有效样本量 (ESS)**：本实验获得的 ESS 占比约为 $9.65\%$。在重要性采样中，接近 $10\%$ 的效率对于提议分布而言是较好的。
+
+* **权重分布**：最大权重占比仅为 $0.0227\%$，且前 $10$ 个最大样本的累计权重不足 $0.3\%$。这种权重分布证明了没有发生权重过于现象，说明提议分布 $t(4)$ 的厚尾特性成功覆盖了后验分布的高概率区域。
+
+3. 本项目采用 Julia 语言实现，充分利用了其含有的统计包和 JIT 编译的高性能。
