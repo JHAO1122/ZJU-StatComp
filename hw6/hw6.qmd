@@ -1,0 +1,297 @@
+---
+title: "模拟退火算法中提议分布对全局最优化非凸目标函数影响"
+author: "Jiahao Tian"
+format: 
+  html:
+    toc: true
+    code-fold: true
+    theme: cosmo
+  pdf:
+    pdf-engine: xelatex
+    fig-format: png
+    include-in-header:
+      text: |
+        \usepackage{xeCJK}    
+        \setCJKmainfont{Noto Sans CJK SC} 
+jupyter: julia-1.12
+---
+
+## 1. 项目设定
+
+本作业考虑具有局部极小值的复杂多峰目标函数，探讨**模拟退火**算法在连续空间全局最优化中的表现。同时对比不同尾部特性的**提议分布**对马尔可夫链收敛到全局最优解的影响。
+
+考虑高度非凸的目标函数 $H(x)$：
+
+$$H(x) = ((x - 1)^2 - 1)^2 + 3 \cdot s(1.156 \cdot x^2)$$
+
+其中 $s(x)$ 为分段的周期性三角波函数，定义如下（对于 $k \in \mathbb{N}_0$）：
+
+$$s(x) = \begin{cases} |x| \pmod 2 & \text{for } 2k \le |x| \le 2k + 1 \\ 2 - |x| \pmod 2 & \text{for } 2k + 1 \le |x| \le 2(k + 1) \end{cases}$$
+
+在该设定下，目标函数 $H(x)$ 在区间 $x \in [-1, 3]$ 内包含多个的局部极小值，其中**全局最小值位于 $x = 0$，此时 $H(0) = 0$**。但在 $x \approx 1.8$ 附近存在一个局部收敛陷阱。
+
+在模拟退火算法中，逆温度参数 $\beta_t = 1 / T_t$ 随迭代步数 $t$ 逐步增加（温度逐步降低）。此作业采用**几何变温**策略：
+
+$$\beta_t = \alpha \cdot \beta_{t-1}, \quad \beta_0 = 1, \quad \alpha = 1.001$$
+
+每次迭代时，从当前状态 $x^{(t-1)}$ 出发，通过随机游走提议机制产生候选状态 $x^* = x^{(t-1)} + \varepsilon$。新状态依 Metropolis 准则以概率 $\alpha_{\text{acc}} = \min(1, \exp(-\beta_t (H(x^*) - H(x^{(t-1)}))))$ 被接受。本项目将对比以下两种不同尾部特性的提议扰动 $\varepsilon$ 设定：
+
+1. **方案 A（柯西提议分布）：** $\varepsilon \sim \text{Cauchy}(0, \sqrt{0.1})$。由于柯西分布具有显著的重尾性质，能够产生较大跨度的跳跃，从而具备理论上更高的概率跳出局部最优解。
+2. **方案 B（高斯提议分布）：** $\varepsilon \sim \text{Normal}(0, \sqrt{0.1})$。高斯分布属于轻尾分布，大步长跳跃的概率呈指数级级数衰减。理论上，若提议分布的方差“足够小”，高斯提议分布易困在局部极小值中。本项目将重点考察在当前方差尺度下，轻尾的高斯分布是否会表现出与重尾柯西分布不同的收敛路径与效率。
+
+本项目将通过 Julia 实现这两种物理机制的仿真，定量和定性比较二者的差异。
+
+## 2. 代码实现
+
+首先加载所需的 Julia 标准计算包，并定义目标函数。
+
+### 2.1 目标函数定义
+
+由于三角波函数 $s(x)$ 具有标准的周期波动性，可以在代码中通过模运算 `mod` 机制进行数值稳定构建，避免高维截断误差。
+
+```{julia}
+using Random
+using Distributions
+using LinearAlgebra
+
+function s(x)
+    rem = mod(abs(x), 2.0)
+    return rem <= 1.0 ? rem : 2.0 - rem
+end
+
+function H(x)
+    return ((x - 1.0)^2 - 1.0)^2 + 3.0 * s(1.156 * x^2)
+end
+
+```
+
+### 2.2 模拟退火核心算法实现
+
+由于退火机制时间不断调整接受阈值，以下代码构建了一个通用的模拟退火求解器。该求解器能够兼容 Distributions.jl 中任意连续型一元提议分布。
+
+```{julia}
+
+function run_simulated_annealing(iters, start_x, proposal_dist; beta0=1.0, alpha=1.001)
+    chain = zeros(iters)
+    h_values = zeros(iters)
+    curr_x = start_x
+    curr_h = H(curr_x)
+    chain[1] = curr_x
+    h_values[1] = curr_h
+    
+    acc_count = 0
+    beta = beta0
+    
+    for t in 2:iters
+        beta *= alpha
+        epsilon = rand(proposal_dist)
+        proposal_x = curr_x + epsilon
+        proposal_h = H(proposal_x)
+        delta_h = proposal_h - curr_h
+        if log(rand()) < -beta * delta_h
+            curr_x = proposal_x
+            curr_h = proposal_h
+            acc_count += 1
+        end
+        chain[t] = curr_x
+        h_values[t] = curr_h
+    end
+    acc_rate = acc_count / (iters - 1)
+    return chain, h_values, acc_rate
+end
+
+```
+
+### 2.3 运行双方案仿真试验
+
+为保证实验的可复现性并重现课件中的现象，设置随机数种子为 $10043$。为对比不同尾部特征提议机制，将初始搜索点设在远离全局最优、且靠近局部伪最优点的坐标 $x_0 = 2.0$，并运行 $1000$ 次迭代。
+
+```{julia}
+Random.seed!(10043)
+iters = 1000
+start_val = 2.2
+beta_0 = 1.0
+tempering_alpha = 1.001
+dist_cauchy = Cauchy(0.0, sqrt(0.1))
+dist_gaussian = Normal(0.0, sqrt(0.1))
+chain_A, h_vals_A, acc_A = run_simulated_annealing(iters, start_val, dist_cauchy; beta0=beta_0, alpha=tempering_alpha)
+chain_B, h_vals_B, acc_B = run_simulated_annealing(iters, start_val, dist_gaussian; beta0=beta_0, alpha=tempering_alpha)
+
+println("=== 两种提议分布模拟退火结果 ===")
+println("方案 A (Cauchy 提议) 最终状态 x: ", round(chain_A[end], digits=4), " | 最终能量 H(x): ", round(h_vals_A[end], digits=4))
+println("方案 B (Gaussian 提议) 最终状态 x: ", round(chain_B[end], digits=4), " | 最终能量 H(x): ", round(h_vals_B[end], digits=4))
+
+println("\n算法运行指标:")
+println("方案 A 接受率: ", round(acc_A * 100, digits=2), "%")
+println("方案 B 接受率: ", round(acc_B * 100, digits=2), "%")
+
+```
+
+## 3. 结果分析与可视化
+
+### 3.1 目标函数可视化
+
+本段代码将目标函数 $H(x)$ 在区间 $[-1, 3]$ 内的曲线进行可视化，突出显示了全局最小值和局部陷阱的位置与数值。
+```{julia}
+#| warning: false
+#| message: false
+using Plots, Statistics, StatsPlots
+
+x_range = range(-1, 3, length=50000)
+h_vals_landscape = H.(x_range)
+
+p_landscape = plot(x_range, h_vals_landscape,
+    lw=2, color=:black,
+    title="Objective Function H(x) Landscape",
+    xlabel="x", ylabel="H(x)",
+    label="H(x)", legend=:topright)
+vline!(p_landscape, [0.0],  color=:red,    lw=2, ls=:dash, label="Global min x=0")
+vline!(p_landscape, [1.8],  color=:orange, lw=2, ls=:dot,  label="Local trap x≈1.8")
+scatter!(p_landscape, [0.0], [H(0.0)],
+    color=:red, ms=8, markershape=:star5, label="H(0)=0")
+scatter!(p_landscape, [1.8], [H(1.8)],
+    color=:orange, ms=8, markershape=:diamond, label="H(1.8)≈$(round(H(1.8),digits=3))")
+
+```
+
+### 3.2 路径分析
+
+为了理解柯西提议（重尾）与高斯提议（轻尾）在非凸复杂地形中寻优的区别，绘制两条马尔可夫链在前 1000 次迭代中的**状态轨迹图（Traceplot）**以及对应的**目标函数值（能量）演变图**，实现可视化。
+
+```{julia}
+#| warning: false
+#| message: false
+#| fig-width: 10
+#| fig-height: 8
+using Plots
+
+p_trace = plot(chain_A, label="Scheme A (Cauchy)", color=:blue, alpha=0.7, lw=1.5,
+               title="Traceplot of State x", xlabel="Iteration", ylabel="State Value")
+plot!(p_trace, chain_B, label="Scheme B (Gaussian)", color=:green, alpha=0.7, lw=1.5)
+hline!(p_trace, [0.0], color=:red, lw=2, label="Global Minimum (x=0)", linestyle=:dash)
+hline!(p_trace, [1.8], color=:orange, lw=1.5, label="Local Trap (x≈1.8)", linestyle=:dot)
+
+p_energy = plot(h_vals_A, label="Scheme A (Cauchy)", color=:blue, alpha=0.7, lw=1.5,
+                 title="Evolution of Objective Function H(x)", xlabel="Iteration", ylabel="H(x)")
+plot!(p_energy, h_vals_B, label="Scheme B (Gaussian)", color=:green, alpha=0.7, lw=1.5)
+hline!(p_energy, [0.0], color=:red, lw=2, label="Global Minimum H(0)=0", linestyle=:dash)
+plot(p_trace, p_energy, layout=(2, 1), size=(800, 750))
+```
+
+### 3.3 逆温度 β_t 调度曲线
+
+```{julia}
+#| warning: false
+#| message: false
+#| fig-width: 10
+#| fig-height: 5
+using Plots
+t_range = 0:(iters-1)
+betas = [beta_0 * tempering_alpha^t for t in t_range]
+temps = 1.0 ./ betas  
+
+p_beta = plot(t_range, betas, color=:purple, lw=2.5, 
+              label="Inverse Temperature beta_t (Upward)",
+              title="Annealing Schedule: Dual Dynamics of beta_t and T_t",
+              xlabel="Iteration t", ylabel="Value", legend=:top)
+
+plot!(p_beta, t_range, temps, color=:darkorange, lw=2.5, 
+      label="Actual Temperature T_t (Downward)")
+
+v1 = round(Int, iters * 0.25)
+v2 = round(Int, iters * 0.75)
+
+vline!(p_beta, [v1], color=:gray, lw=1.2, ls=:dash, label="Exploration Limit (t=$v1)")
+vline!(p_beta, [v2], color=:gray, lw=1.2, ls=:dot, label="Exploitation Phase (t=$v2)")
+annotate!(p_beta, v1/2, 1.5, text("High Temp\n(Flexible)", :orange, :center, 8))
+annotate!(p_beta, (v1+v2)/2, 1.5, text("Transition\nZone", :purple, :center, 8))
+annotate!(p_beta, (v2+iters)/2, 1.5, text("Low Temp\n(Frozen)", :red, :center, 8))
+```
+### 3.4 动态接受率分析
+
+```{julia}
+#| warning: false
+function rolling_acceptance(chain, window=200)
+    n = length(chain)
+    rates = Float64[]
+    for i in (window+1):n
+        acc = sum(chain[i-window+1:i] .!= chain[i-window:i-1]) / window
+        push!(rates, acc)
+    end
+    return rates
+end
+
+roll_A = rolling_acceptance(chain_A, 200)
+roll_B = rolling_acceptance(chain_B, 200)
+iter_roll = (201):iters
+
+p_accrate = plot(iter_roll, roll_A,
+    label="Scheme A (Cauchy)",
+    color=:blue, lw=1.5, alpha=0.8,
+    title="Rolling Acceptance Rate (window=200)",
+    xlabel="Iteration", ylabel="Acceptance Rate")
+plot!(p_accrate, iter_roll, roll_B,
+    label="Scheme B (Gaussian)",
+    color=:green, lw=1.5, alpha=0.8)
+hline!(p_accrate, [acc_A], color=:blue, lw=1, ls=:dash,
+    label="A overall: $(round(acc_A*100,digits=1))%")
+hline!(p_accrate, [acc_B], color=:green, lw=1, ls=:dash,
+    label="B overall: $(round(acc_B*100,digits=1))%")
+```
+
+### 3.5 多次重复实验
+```{julia}
+#| warning: false
+
+N_rep = 100  
+tol   = 0.05  
+
+final_h_A = Float64[]
+final_h_B = Float64[]
+final_x_A = Float64[]
+final_x_B = Float64[]
+
+for i in 1:N_rep
+    Random.seed!(i * 7)
+    _, hA, _ = run_simulated_annealing(
+        iters, start_val, Cauchy(0.0, sqrt(0.1)); beta0=1.0, alpha=1.001)
+    Random.seed!(i * 7)
+    cB, hB, _ = run_simulated_annealing(
+        iters, start_val, Normal(0.0, sqrt(0.1)); beta0=1.0, alpha=1.001)
+    push!(final_h_A, hA[end])
+    push!(final_h_B, hB[end])
+end
+
+success_A = mean(final_h_A .< tol) * 100
+success_B = mean(final_h_B .< tol) * 100
+
+println("="^50)
+println("多次重复实验统计（N=$(N_rep) 次，迭代=$(iters) 步）")
+println("="^50)
+println("方案 A (Cauchy)  全局最优发现率: $(round(success_A,digits=1))%")
+println("方案 B (Gaussian) 全局最优发现率: $(round(success_B,digits=1))%")
+println("-"^50)
+println("方案 A 最终能量 — 均值: $(round(mean(final_h_A),digits=4)),",
+        " 中位数: $(round(median(final_h_A),digits=4)),",
+        " 标准差: $(round(std(final_h_A),digits=4))")
+println("方案 B 最终能量 — 均值: $(round(mean(final_h_B),digits=4)),",
+        " 中位数: $(round(median(final_h_B),digits=4)),",
+        " 标准差: $(round(std(final_h_B),digits=4))")
+```
+
+## 4. 结论与深入探讨
+
+通过对模拟退火过程的轨迹、接受率以及多次重复实验的综合分析，我们可以得出以下关于提议分布进行模拟退火的结论：
+
+### 4.1 可视化现象解释
+1. **轨迹与跃迁模式（图 3.2）**：高斯提议分布表现出随机游走特征，其跨越依赖于多步积累；而柯西提议分布则表现出跃迁特性，其厚尾特性允许单步跨越多个局部波谷，这在轨迹图上呈现为大跨度的上下震荡。
+2. **动态接受率的坍缩（图 3.4）**：随着逆温度 $\beta_t$ 的升高，高斯的接受率在后期出现了断崖式下跌。这是由于轻尾分布产生的候选点多在当前点附近，而在极低温度下，哪怕是微小的能量上升（爬坡）也会被拒绝；相比之下，柯西偶尔能给出落入极低能量区的长距离跨越，使其接受率在后期仍能保持一定的波动。
+
+### 4.2 全局收敛率的“反常”剖析：为何 Cauchy 未显著优于 Gaussian？
+在 3.5 节的 100 次重复实验中，理论上更具跳出陷阱能力的 Cauchy 分布（发现率 30.0%）并未战胜 Gaussian 分布（发现率 35.0%）。这一“反常”现象的解释如下：
+
+1. **方差尺度与早期逃逸**：课件中“高斯分布易困于局部最优”的前提是**方差足够小**。而在本实验中，设定的提议标准差 $\sigma = \sqrt{0.1} \approx 0.316$ 相对微观波谷而言并不算极小。在算法初期（$\beta_t$ 较小，高温容忍度高），高斯链完全有能力凭借连续的随机游走轻松翻越 $x \approx 1.8$ 的局部势垒。
+2. **重尾效应的“双刃剑”**：Cauchy 分布的长尾既是跳出陷阱的利器，也是**破坏收敛的元凶**。在有限的 1000 次迭代内，Cauchy 链即使成功到达了 $x=0$ 的全局最优谷底，也很容易因为一次极端的重尾采样再次“跳出”最优解。
+3. **后期的局部贪心优势**：随着算法进入低温冻结期，优化策略应转向局部微调（Exploitation）。此时高斯分布由于步长收敛，退化为极其高效的局部贪心搜索，精准锁死了 $x=0$ ；而柯西分布由于缺乏良好的局部收敛性，仍在盲目进行大范围试探，导致其最终停留态的方差较大（最终能量均值 Cauchy 0.2444 vs Gaussian 0.2755，但在具体落点上高斯更大概率收敛在容差内）。
+
+**总结**：在非凸优化中，并非尾部越重越好。本实验的统计结果有力地证明：在提议方差适中且具有合理退火进度的前提下，高斯分布兼顾了前期的有效逃逸与后期的精准收敛；而单纯的柯西分布由于过度“探索”，反而可能折损最终的收敛稳定性。

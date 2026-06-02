@@ -1,0 +1,401 @@
+---
+title: "生存分析"
+author: "Jiahao Tian"
+format: 
+  html:
+    toc: true
+    code-fold: true
+    theme: cosmo
+  pdf:
+    pdf-engine: xelatex
+    fig-format: png
+    include-in-header:
+      text: |
+        \usepackage{xeCJK}    
+        \setCJKmainfont{Noto Sans CJK SC} 
+---
+
+# 题目一
+
+## (a) 是无信息删失
+
+因为删失时间的分布不包括任何关于生存时间分布的参数，即 $\lambda$ 的信息，这由$C_i$ 的参数与 $\lambda$ 无关、且 $T_i$ 与 $C_i$ 独立保证。
+
+## (b) 推导 $\lambda$ 的极大似然估计（MLE）及其渐近分布
+
+### 极大似然估计（MLE）的推导
+令观测数据为 $(y_i, \delta_i)$，其中 $y_i = \min(t_i, c_i)$ 为观测到的生存时间，$\delta_i = I(t_i \le c_i)$ 为事件指示变量（$\delta_i = 1$ 表示观测到死亡事件，$\delta_i = 0$ 表示删失）。
+
+由于 $T_i \sim \text{Exp}(\lambda)$，其概率密度函数（PDF）和生存函数（Survivor Function）分别为：
+$$f(t) = \lambda e^{-\lambda t}$$
+
+$$S(t) = e^{-\lambda t}$$
+
+在无信息右删失下，样本的似然函数 $L(\lambda)$ 可以写为：
+$$L(\lambda) = \prod_{i=1}^n [f(y_i)]^{\delta_i} [S(y_i)]^{1-\delta_i}$$
+
+代入指数分布：
+$$L(\lambda) = \prod_{i=1}^n \left( \lambda e^{-\lambda y_i} \right)^{\delta_i} \left( e^{-\lambda y_i} \right)^{1-\delta_i} = \prod_{i=1}^n \lambda^{\delta_i} e^{-\lambda y_i}$$
+$$L(\lambda) = \lambda^{\sum_{i=1}^n \delta_i} e^{-\lambda \sum_{i=1}^n y_i}$$
+
+两边取对数，得到对数似然函数 $\ell(\lambda)$：
+$$\ell(\lambda) = \left( \sum_{i=1}^n \delta_i \right) \ln \lambda - \lambda \sum_{i=1}^n y_i$$
+
+求极值，对 $\lambda$ 求一阶导数并令其等于 0：
+$$\frac{d\ell(\lambda)}{d\lambda} = \frac{\sum_{i=1}^n \delta_i}{\lambda} - \sum_{i=1}^n y_i = 0$$
+
+解得 $\lambda$ 的极大似然估计量 $\hat{\lambda}$：
+$$\hat{\lambda} = \frac{\sum_{i=1}^n \delta_i}{\sum_{i=1}^n y_i} $$
+
+### 渐近分布
+
+根据极大似然估计的渐近正态性，当 $n \to \infty$ 时：
+$$\sqrt{n}(\hat{\lambda} - \lambda) \xrightarrow{d} N\left(0, I_1(\lambda)^{-1}\right)$$
+或者写为 $\hat{\lambda} \sim_{a} N\left(\lambda, I(\lambda)^{-1}\right)$，其中 $I(\lambda)$ 为费雪信息量（Fisher Information）。
+
+首先求对数似然函数的二阶导数：
+$$\frac{d^2\ell(\lambda)}{d\lambda^2} = -\frac{\sum_{i=1}^n \delta_i}{\lambda^2}$$
+
+费雪信息量 $I(\lambda)$ 为二阶导数负值的期望：
+$$I(\lambda) = -E\left[ \frac{d^2\ell(\lambda)}{d\lambda^2} \right] = \frac{E\left[ \sum_{i=1}^n \delta_i \right]}{\lambda^2} = \frac{n P(\Delta_i = 1)}{\lambda^2}$$
+
+因此$\hat{\lambda}$ 的渐近方差为：
+$$\text{Var}(\hat{\lambda}) \approx I(\lambda)^{-1} = \frac{\lambda^2}{n P(\Delta_i = 1)} \approx \frac{\hat{\lambda}^2}{\sum_{i=1}^n \delta_i}$$
+
+则$\hat{\lambda}$ 的渐近分布为：
+$$\hat{\lambda} \sim_{a} N\left(\lambda, \frac{\lambda^2}{E[\sum \delta_i]}\right)$$
+
+## (c)  $T_i$ 的概率密度函数和生存函数？
+
+已知真实生存时间 $T_i$ 服从两段的分段指数分布，其风险函数（Hazard Function）为：
+$$h(t) = \begin{cases} \lambda_1 = e^{\nu_1}, & \text{if } 0 = \tau_0 \le t < \tau_1 \\ \lambda_2 = e^{\nu_2}, & \text{if } \tau_1 \le t < \tau_2 = \infty \end{cases}$$
+
+### 生存函数 $S(t)$ 的推导
+
+生存函数与风险函数的关系为 $S(t) = \exp\left( -H(t) \right)$，其中 $H(t) = \int_0^t h(u) du$ 为累积风险函数。
+
+1. **当 $0 \le t < \tau_1$ 时：**
+   $$H(t) = \int_0^t \lambda_1 du = \lambda_1 t$$
+   $$S(t) = e^{-\lambda_1 t}$$
+
+2. **当 $t \ge \tau_1$ 时：**
+   $$H(t) = \int_0^{\tau_1} \lambda_1 du + \int_{\tau_1}^t \lambda_2 du = \lambda_1 \tau_1 + \lambda_2 (t - \tau_1)$$
+   $$S(t) = e^{-\lambda_1 \tau_1 - \lambda_2(t - \tau_1)}$$
+
+综合两段，**生存函数 $S(t)$** 为：
+$$S(t) = \begin{cases} e^{-\lambda_1 t}, & \text{if } 0 \le t < \tau_1 \\ e^{-\lambda_1 \tau_1 - \lambda_2(t - \tau_1)}, & \text{if } t \ge \tau_1 \end{cases}$$
+
+### 概率密度函数 $f(t)$ 的推导
+
+利用公式 $f(t) = h(t)S(t)$：
+
+1. **当 $0 \le t < \tau_1$ 时：**
+   $$f(t) = \lambda_1 e^{-\lambda_1 t}$$
+
+2. **当 $t \ge \tau_1$ 时：**
+   $$f(t) = \lambda_2 e^{-\lambda_1 \tau_1 - \lambda_2(t - \tau_1)}$$
+
+综合两段，将 $\lambda_1 = e^{\nu_1}$ 和 $\lambda_2 = e^{\nu_2}$ 代入，**概率密度函数 $f(t)$** 为：
+$$f(t) = \begin{cases} e^{\nu_1} e^{-e^{\nu_1} t}, & \text{if } 0 \le t < \tau_1 \\ e^{\nu_2} e^{-e^{\nu_1} \tau_1 - e^{\nu_2}(t - \tau_1)}, & \text{if } t \ge \tau_1 \end{cases}$$
+
+## (d) 推导 $(\nu_1, \nu_2)$ 的 MLE 及其渐近分布
+
+### 极大似然估计的推导
+
+定义指示变量 $I_{ij}$ 为观测时间 $y_i$ 是否落入区间 $j$，$y_{ij}$ 为第 $i$ 个个体在区间 $j$ 中暴露的风险时间：
+
+* $I_{i1} = I(0 \le y_i < \tau_1), \quad I_{i2} = I(y_i \ge \tau_1)$
+
+* $y_{i1} = \min(y_i, \tau_1), \quad y_{i2} = \max(0, y_i - \tau_1)$
+
+那么个体 $i$ 的总观测时间可以写为 $y_i = y_{i1} + y_{i2}$。个体的死亡事件也可以落在不同的区间。令 $d_{ij}$ 为个体 $i$ 在区间 $j$ 内是否发生死亡事件：
+
+* $d_{i1} = \delta_i I_{i1}$
+
+* $d_{i2} = \delta_i I_{i2}$
+
+整个样本的对数似然函数 $\ell(\nu_1, \nu_2)$ 可以转换为各区间风险贡献的求和：
+$$\ell(\nu_1, \nu_2) = \sum_{i=1}^n \sum_{j=1}^2 \left[ d_{ij} \ln \lambda_j - \lambda_j y_{ij} \right]$$
+
+将 $\lambda_j = e^{\nu_j}$（则 $\ln \lambda_j = \nu_j$）代入：
+$$\ell(\nu_1, \nu_2) = \sum_{i=1}^n \left( d_{i1}\nu_1 - e^{\nu_1}y_{i1} \right) + \sum_{i=1}^n \left( d_{i2}\nu_2 - e^{\nu_2}y_{i2} \right)$$
+
+分别对 $\nu_1$ 和 $\nu_2$ 求一阶导数：
+$$\frac{\partial \ell}{\partial \nu_1} = \sum_{i=1}^n d_{i1} - e^{\nu_1}\sum_{i=1}^n y_{i1} = 0 \implies e^{\hat{\nu}_1} = \frac{\sum d_{i1}}{\sum y_{i1}}$$
+$$\frac{\partial \ell}{\partial \nu_2} = \sum_{i=1}^n d_{i2} - e^{\nu_2}\sum_{i=1}^n y_{i2} = 0 \implies e^{\hat{\nu}_2} = \frac{\sum d_{i2}}{\sum y_{i2}}$$
+
+定义 $D_j = \sum_{i=1}^n d_{ij}$ 为区间 $j$ 内的总死亡人数，$V_j = \sum_{i=1}^n y_{ij}$ 为样本在区间 $j$ 内的总暴露风险时间。解得 MLE 为：
+$$\hat{\nu}_1 = \ln\left( \frac{D_1}{V_1} \right), \quad \hat{\nu}_2 = \ln\left( \frac{D_2}{V_2} \right)$$
+
+### 渐近分布的推导
+
+计算观测到的费雪信息矩阵（Hessian 矩阵逆）。因为交叉二阶导数 $\frac{\partial^2 \ell}{\partial \nu_1 \partial \nu_2} = 0$，所以信息矩阵是对角阵：
+$$\frac{\partial^2 \ell}{\partial \nu_1^2} = -e^{\nu_1}\sum_{i=1}^n y_{i1} = -e^{\nu_1}V_1$$
+$$\frac{\partial^2 \ell}{\partial \nu_2^2} = -e^{\nu_2}\sum_{i=1}^n y_{i2} = -e^{\nu_2}V_2$$
+
+在联合 MLE 处评估，得到估计的方差：
+$$\text{Var}(\hat{\nu}_1) \approx \left( e^{\hat{\nu}_1}V_1 \right)^{-1} = \frac{1}{D_1}$$
+$$\text{Var}(\hat{\nu}_2) \approx \left( e^{\hat{\nu}_2}V_2 \right)^{-1} = \frac{1}{D_2}$$
+
+因此，$(\hat{\nu}_1, \hat{\nu}_2)$ 的渐近分布为两个独立的正态分布：
+$$\begin{pmatrix} \hat{\nu}_1 \\ \hat{\nu}_2 \end{pmatrix} \sim_{a} N\left( \begin{pmatrix} \nu_1 \\ \nu_2 \end{pmatrix}, \begin{pmatrix} \frac{1}{D_1} & 0 \\ 0 & \frac{1}{D_2} \end{pmatrix} \right)$$
+
+### 为什么要把 $\lambda$ 参数化为 $\nu$ （即 $\lambda = e^\nu$）？
+
+1. **解除参数值域的限制**：风险率 $\lambda$ 作为一个概率变化率，**必须严格大于 0**。如果直接对 $\lambda$ 进行数值优化可能会跌入负数区域导致报错。而将其参数化为 $\lambda = e^\nu$ 后，$\nu$ 的取值范围变成了整个实数集 $(-\infty, +\infty)$
+
+2. **渐近正态性更好**：由于 $\nu = \ln \lambda$ 是对数尺度，其标准误和对数似然函数的形状在有限样本下通常比原尺度的 $\lambda$ 更接近对称的正态分布。基于 $\hat{\nu}$ 算出来的置信区间再通过 $\exp(\hat{\nu})$ 转换回去，能够保证得到的 $\lambda$ 置信区间下界不小于 $0$
+
+---
+
+## 【附加题】$T_i$ 与 $C_i$ 独立是否足以说明删失是无信息的？
+
+反例：假设 $T_i$ 和 $C_i$ 相互独立，但它们都服从**相同参数 $\lambda$** 的指数分布。当观测到一个样本被删失（即 $y_i = C_i$）时，这个具体的删失时间值 $y_i$ 本身也在提供了关于 $\lambda$ 大小的统计信息。因此只有当 $T_i$ 与 $C_i$ 独立，且控制 $C_i$ 的分布参数与控制 $T_i$ 的参数空间正交时，删失才是无信息的。
+
+# 题目二
+
+
+## 数据加载
+```{r}
+library(survival)
+Leuk <- read.csv("Leuk.csv")
+leuk.survobj <- Surv(time = Leuk$time, event = Leuk$cens)
+```
+
+## (a) 两个治疗组差异
+```{r}
+table(Leuk$drug, Leuk$cens)
+by(Leuk$time, Leuk$drug, summary)
+
+boxplot(time ~ drug, data = Leuk, col = c("salmon", "lightblue"),
+        names = c("Placebo (0)", "6-MP (1)"),
+        ylab = "Remission Time (weeks)", main = "Remission Times by Treatment")
+```
+
+从初步的统计结果和箱线图可以看出，6-MP 组的整体缓解时间明显长于 Placebo 组，且 Placebo 组的缓解时间分布更为集中，而 6-MP 组存在更多的长尾现象，这意味着可能有更多的右删失数据。
+
+## (b) Kaplan-Meier 曲线
+
+```{r}
+leuk.kmdrug <- survfit(leuk.survobj ~ drug, data = Leuk)
+
+plot(leuk.kmdrug, col = 2:3, lty = 1:2, lwd = 2,
+     xlab = "Remission times (weeks)", 
+     ylab = "Proportion in remission")
+legend("topright", c("Placebo", "6-MP"), lty = 1:2, col = 2:3, lwd = 2)
+title("K-M curves for the two treatment groups")
+```
+
+K-M 曲线显示：代表 6-MP 的曲线（绿色虚线）在任何时间点都始终位于代表安慰剂的曲线（红色实线）上方。得出结论：6-MP 显著提高了患者维持在缓解期的概率（生存率更高）。
+
+## (c) 按照性别 (sex) 和白细胞计数 (logwbc) 绘制生存曲线
+
+```{r}
+plot(survfit(leuk.survobj ~ sex, data = Leuk), col = 4:5, lty = 1:2, lwd = 2,
+     xlab = "Remission times (weeks)", ylab = "Survival Probability",
+     main = "K-M curves by Sex")
+legend("topright", c("Female (0)", "Male (1)"), col = 4:5, lty = 1:2, lwd = 2)
+
+Leuk$logwbc_group <- ifelse(Leuk$logwbc > median(Leuk$logwbc), "High logWBC", "Low logWBC")
+
+plot(survfit(leuk.survobj ~ logwbc_group, data = Leuk), col = c("darkorange", "purple"), 
+     lty = 1:2, lwd = 2, xlab = "Remission times (weeks)", ylab = "Survival Probability",
+     main = "K-M curves by logWBC (Median Split)")
+legend("topright", c("High logWBC", "Low logWBC"), col = c("darkorange", "purple"), lty = 1:2, lwd = 2)
+```
+
+## (d) 药物组 Log-rank 检验的结论及统计量
+```{r}
+survdiff(leuk.survobj ~ drug, data = Leuk)
+```
+
+结论：测试结果极显著，因此拒绝原假设，认为 6-MP 组和安慰剂组的生存曲线存在显著差异。
+
+## (e) 对 sex 和 logwbc 进行 Log-rank 检验
+```{r}
+survdiff(leuk.survobj ~ sex, data = Leuk)
+survdiff(leuk.survobj ~ logwbc, data = Leuk)
+```
+
+对 sex（分类变量）使用 Log-rank 检验是合适的。可以通过 $p = 0.5$ 保留原假设（和性别无关） ；但是对 logwbc（连续变量）直接使用 Log-rank 检验是不可以的，因为Log-rank 检验是为比较多个离散组别的生存曲线而设计的，如果分析连续变量，则自由度太高，没有好的解释效果。
+
+## (f) 解读单变量 Cox 比例风险模型
+```{r}
+leuk.ph <- coxph(leuk.survobj ~ drug, data = Leuk)
+summary(leuk.ph)
+```
+
+结论：输出中的 coef 为负值，说明 drug = 1（6-MP）会降低风险； HR < 1，说明 6-MP 组相比安慰剂组，患者复发（退出缓解期）的风险降低了 $80\%$；由于 $p$ 值极小，拒绝原假设，确认药物效应显著。
+
+## (g) 构建最佳拟合的 Cox PH 模型与交互作用检验
+```{r}
+leuk.ph_full <- coxph(leuk.survobj ~ drug * logwbc + sex, data = Leuk)
+summary(leuk.ph_full)
+```
+
+交互项 drug:logwbc 和协变量 sex 都不显著，应当被剔除。最合适的“最佳模型”是仅包含 drug 和 logwbc 两个主效应的 Cox 模型。drug:logwbc 的 $p$ 值为 0.463709，这意味着药物效应（drug）与患者的白细胞计数对数（logwbc）之间不存在显著的交互作用；sex 的 $p$ 值为 0.417942，在控制了药物和白细胞计数的情况下，性别对白血病患者的缓解期生存风险没有显著独立影响。
+
+## (h) 绘制特定患者个体的预测生存曲线
+
+```{r}
+best_model <- coxph(leuk.survobj ~ drug + logwbc, data = Leuk)
+new_patient <- data.frame(drug = 1, logwbc = 4.00)
+plot(survfit(best_model, newdata = new_patient), 
+     col = "blue", lwd = 2,
+     xlab = "Time (weeks)", ylab = "Predicted Survival Probability",
+     main = "Predicted Survival: 6-MP patient with logWBC=4.00")
+```
+
+## (i) 评估药物变量的比例风险 (PH) 假设
+### 1. 图形法
+```{r}
+plot(survfit(leuk.survobj ~ drug, data = Leuk), col = 2:3, lty = 1:2,
+     fun = "cloglog", xlab = "Time of remission (log scale)",
+     ylab = "log(-log(S(t)))", main = "Cloglog plot for Drug")
+```
+
+两条曲线大致平行，说明 PH 假设成立。
+### 2.统计检验法
+```{r}
+cox.zph(leuk.ph)
+```
+
+输出的全局及各变量的 $p > 0.05$，则没有足够的证据拒绝 PH 假设，认为模型满足比例风险前提。
+
+## (j) 检验 sex 和 logwbc 的 PH 假设并分层
+```{r}
+leuk.ph_all <- coxph(leuk.survobj ~ drug + sex + logwbc, data = Leuk)
+cox.zph(leuk.ph_all)
+```
+
+不能将违背PH 假设的sex变量直接作为协变量放入模型中，而应该对其进行分层（stratify）。这样模型会为每一层（男性/女性）估计单独的基础风险函数 (baseline hazard)，但仍假定其他变量（如 drug 和 logwbc）的效应在各层中是相同的。
+
+```{r}
+leuk.sc <- coxph(leuk.survobj ~ drug + logwbc + strata(sex), data = Leuk)
+summary(leuk.sc)
+```
+
+## 题目三
+
+```{r}
+library(survival)
+library(flexsurv)
+lungdat <- lung 
+lungdat$status <- lungdat$status - 1 
+lungdat$ph.ecogcat <- ifelse(lungdat$ph.ecog >= 2, 2, lungdat$ph.ecog)
+lungdat$wtlossyn <- ifelse(lungdat$wt.loss < 0, 1, 0)
+```
+
+## (a)总体生存分布呈现什么形态?
+```{r}
+plot(survfit(Surv(time, status) ~ 1, data = lungdat), 
+     main = "Overall Survival Distribution of Lung Cancer Patients",
+     xlab = "Time (days)", ylab = "Survival Probability", 
+     conf.int = TRUE, col = "black", lwd = 2)
+abline(h = 0.5, col = "gray", lty = 2)
+```
+
+结论： 总体生存曲线呈现出一个在初期下降较快，随后带有长尾（Long-tail）的形态。通过辅助线可以看出，患者的中位生存时间大约在 310 天左右。由于曲线并非直线下降，这暗示了风险率可能并不是常数，简单的指数分布可能无法完美拟合。
+
+## (b) 四种参数分布中，哪一种更优？为什么
+```{r}
+
+ex <- flexsurvreg(Surv(time, status) ~ 1, data = lungdat, dist = "exponential")
+we <- flexsurvreg(Surv(time, status) ~ 1, data = lungdat, dist = "weibull")
+go <- flexsurvreg(Surv(time, status) ~ 1, data = lungdat, dist = "gompertz")
+gg <- flexsurvreg(Surv(time, status) ~ 1, data = lungdat, dist = "gengamma")
+
+AIC_values <- c(Exponential = AIC(ex), Weibull = AIC(we), 
+                Gompertz = AIC(go), GenGamma = AIC(gg))
+sort(AIC_values)
+```
+
+评价模型拟合优度的标准是 AIC 值越小越好，因此weibull表现出了较好的拟合优度。
+
+## (c) 从 K-M 曲线与参数模型拟合对比图中，得出什么结论？
+
+```{r}
+plot(gg, ci = FALSE, conf.int = FALSE, ylab = "Survival Probability", xlab = "Time (days)", lwd = 2)
+lines(we, col = "blue", ci = FALSE, lwd = 2)
+lines(go, col = "green", ci = FALSE, lwd = 2)
+lines(ex, col = "purple", ci = FALSE, lwd = 2)
+legend("topright", lty = 1, lwd = 2,
+       col = c("black", "purple", "blue", "green", "red"),
+       c("KM", "Exponential", "Weibull", "Gompertz", "GenGamma"))
+```
+
+通过视觉对比，我们可以发现指数分布（紫色线）严重偏离了非参数的黑线 K-M 估计，证明常数风险率的假设不成立。而 Weibull（蓝色线） 和 GenGamma（红色线） 能够极其紧密地贴合 K-M 经验曲线。这从图像上进一步印证了我们在 (b) 中通过 AIC 得出的结论。
+
+## (d) 绘制这四种分布的估计危险率函数 (Hazard Functions)
+
+```{r}
+plot(gg, type = "hazard", ci = FALSE, col = "red", lwd = 2,
+     main = "Estimated Hazard Functions for Four Distributions",
+     xlab = "Time (days)", ylab = "Hazard Rate")
+lines(we, type = "hazard", col = "blue", ci = FALSE, lwd = 2)
+lines(go, type = "hazard", col = "green", ci = FALSE, lwd = 2)
+lines(ex, type = "hazard", col = "purple", ci = FALSE, lwd = 2)
+legend("topright", lty = 1, lwd = 2,
+       col = c("red", "blue", "green", "purple"),
+       c("GenGamma", "Weibull", "Gompertz", "Exponential"))
+```
+
+## (e) 解读 Weibull (AFT) 加速失效时间模型的输出
+
+```{r}
+we.reg <- flexsurvreg(Surv(time, status) ~ factor(ph.ecogcat), 
+                      data = lungdat, dist = "weibull")
+we.reg
+```
+
+exp(est) 列显示 factor(ph.ecogcat)1 为 0.77，ph.ecogcat2 为 0.51。这意味着与 ECOG 0 级患者相比，ECOG 1 级和 2 级患者的预期生存时间分别缩短至原来的 77% 和 51%，ECOG 评分越高生存预后越差。
+
+## (g) Cloglog 曲线检验结论
+
+```{r}
+lung.survobj <- Surv(lungdat$time, lungdat$status)
+lung.kmph.ecog <- survfit(lung.survobj ~ factor(ph.ecogcat), data = lungdat)
+
+plot(lung.kmph.ecog, col = 1:3, lty = 1:3, fun = "cloglog", log = "x", 
+     xlab = "Time (days) on log-scale", ylab = "log(-log(S(t)))",
+     main = "Complementary log-log Plot by ECOG")
+legend("bottomright", legend = c("ECOG 0", "ECOG 1", "ECOG 2+"), 
+       col = 1:3, lty = 1:3)
+```
+
+图中三条曲线（对应不同 ECOG 评分）基本平行，且在对数时间尺度上趋近于直线。这表明该数据很好地符合 Weibull 分布假设，且各组间满足比例风险（PH）假设。
+
+## (h) ECOG 评分对 Weibull 模型的形状参数 (Shape) 影响
+```{r}
+we.reg.shape <- flexsurvreg(Surv(time, status) ~ factor(ph.ecogcat), 
+                            anc = list(shape = ~ factor(ph.ecogcat)), 
+                            data = lungdat, dist = "weibull")
+we.reg.shape
+```
+
+shape(factor(ph.ecogcat)1) 和 2 的 $p$ 值均大于 0.05（置信区间包含 0），说明 ECOG 评分对生存分布的“形状”没有显著影响，仅影响整体生存时间尺度，验证了标准 Weibull 模型适用。
+
+## (i) 过去六个月的体重减轻 (wtlossyn) 对风险和模型形状的影响
+
+```{r}
+we.reg.wt <- flexsurvreg(Surv(time, status) ~ factor(ph.ecogcat) + wtlossyn, 
+                         anc = list(shape = ~ wtlossyn), 
+                         data = lungdat, dist = "weibull")
+we.reg.wt
+```
+
+体重减轻对主效应（风险）影响不显著 ($p > 0.05$)，但其对形状参数的影响显著 ($p < 0.05, \exp(est)=1.46$)。这意味着体重减轻会改变危险率随时间演变的模式（使分布形状变得更陡峭/偏斜），而不仅是简单地平移生存曲线。
+
+## (j) 绘制特定无症状且未减重患者的预测生存曲线
+
+```{r}
+we.final <- flexsurvreg(Surv(time, status) ~ factor(ph.ecogcat) + wtlossyn, 
+                        data = lungdat, dist = "weibull")
+new_patient <- data.frame(ph.ecogcat = 0, wtlossyn = 0)
+plot(we.final, newdata = new_patient, type = "survival", ci = TRUE,
+     main = "Predicted Survival for ECOG=0, wtlossyn=0",
+     xlab = "Time (days)", ylab = "Predicted Survival Probability",
+     col = "darkblue", lwd = 2)
+abline(h = 0.5, col = "gray", lty = 2)
+
+```

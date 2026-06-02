@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.4.550">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Jiahao Tian">
+
+<title>生存分析</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="hw7_files/libs/clipboard/clipboard.min.js"></script>
+<script src="hw7_files/libs/quarto-html/quarto.js"></script>
+<script src="hw7_files/libs/quarto-html/popper.min.js"></script>
+<script src="hw7_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="hw7_files/libs/quarto-html/anchor.min.js"></script>
+<link href="hw7_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="hw7_files/libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="hw7_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="hw7_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="hw7_files/libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#题目一" id="toc-题目一" class="nav-link active" data-scroll-target="#题目一">题目一</a>
+  <ul class="collapse">
+  <li><a href="#a-是无信息删失" id="toc-a-是无信息删失" class="nav-link" data-scroll-target="#a-是无信息删失">(a) 是无信息删失</a></li>
+  <li><a href="#b-推导-lambda-的极大似然估计mle及其渐近分布" id="toc-b-推导-lambda-的极大似然估计mle及其渐近分布" class="nav-link" data-scroll-target="#b-推导-lambda-的极大似然估计mle及其渐近分布">(b) 推导 <span class="math inline">\(\lambda\)</span> 的极大似然估计（MLE）及其渐近分布</a>
+  <ul class="collapse">
+  <li><a href="#极大似然估计mle的推导" id="toc-极大似然估计mle的推导" class="nav-link" data-scroll-target="#极大似然估计mle的推导">极大似然估计（MLE）的推导</a></li>
+  <li><a href="#渐近分布" id="toc-渐近分布" class="nav-link" data-scroll-target="#渐近分布">渐近分布</a></li>
+  </ul></li>
+  <li><a href="#c-t_i-的概率密度函数和生存函数" id="toc-c-t_i-的概率密度函数和生存函数" class="nav-link" data-scroll-target="#c-t_i-的概率密度函数和生存函数">(c) <span class="math inline">\(T_i\)</span> 的概率密度函数和生存函数？</a>
+  <ul class="collapse">
+  <li><a href="#生存函数-st-的推导" id="toc-生存函数-st-的推导" class="nav-link" data-scroll-target="#生存函数-st-的推导">生存函数 <span class="math inline">\(S(t)\)</span> 的推导</a></li>
+  <li><a href="#概率密度函数-ft-的推导" id="toc-概率密度函数-ft-的推导" class="nav-link" data-scroll-target="#概率密度函数-ft-的推导">概率密度函数 <span class="math inline">\(f(t)\)</span> 的推导</a></li>
+  </ul></li>
+  <li><a href="#d-推导-nu_1-nu_2-的-mle-及其渐近分布" id="toc-d-推导-nu_1-nu_2-的-mle-及其渐近分布" class="nav-link" data-scroll-target="#d-推导-nu_1-nu_2-的-mle-及其渐近分布">(d) 推导 <span class="math inline">\((\nu_1, \nu_2)\)</span> 的 MLE 及其渐近分布</a>
+  <ul class="collapse">
+  <li><a href="#极大似然估计的推导" id="toc-极大似然估计的推导" class="nav-link" data-scroll-target="#极大似然估计的推导">极大似然估计的推导</a></li>
+  <li><a href="#渐近分布的推导" id="toc-渐近分布的推导" class="nav-link" data-scroll-target="#渐近分布的推导">渐近分布的推导</a></li>
+  <li><a href="#为什么要把-lambda-参数化为-nu-即-lambda-enu" id="toc-为什么要把-lambda-参数化为-nu-即-lambda-enu" class="nav-link" data-scroll-target="#为什么要把-lambda-参数化为-nu-即-lambda-enu">为什么要把 <span class="math inline">\(\lambda\)</span> 参数化为 <span class="math inline">\(\nu\)</span> （即 <span class="math inline">\(\lambda = e^\nu\)</span>）？</a></li>
+  </ul></li>
+  <li><a href="#附加题t_i-与-c_i-独立是否足以说明删失是无信息的" id="toc-附加题t_i-与-c_i-独立是否足以说明删失是无信息的" class="nav-link" data-scroll-target="#附加题t_i-与-c_i-独立是否足以说明删失是无信息的">【附加题】<span class="math inline">\(T_i\)</span> 与 <span class="math inline">\(C_i\)</span> 独立是否足以说明删失是无信息的？</a></li>
+  </ul></li>
+  <li><a href="#题目二" id="toc-题目二" class="nav-link" data-scroll-target="#题目二">题目二</a>
+  <ul class="collapse">
+  <li><a href="#数据加载" id="toc-数据加载" class="nav-link" data-scroll-target="#数据加载">数据加载</a></li>
+  <li><a href="#a-两个治疗组差异" id="toc-a-两个治疗组差异" class="nav-link" data-scroll-target="#a-两个治疗组差异">(a) 两个治疗组差异</a></li>
+  <li><a href="#b-kaplan-meier-曲线" id="toc-b-kaplan-meier-曲线" class="nav-link" data-scroll-target="#b-kaplan-meier-曲线">(b) Kaplan-Meier 曲线</a></li>
+  <li><a href="#c-按照性别-sex-和白细胞计数-logwbc-绘制生存曲线" id="toc-c-按照性别-sex-和白细胞计数-logwbc-绘制生存曲线" class="nav-link" data-scroll-target="#c-按照性别-sex-和白细胞计数-logwbc-绘制生存曲线">(c) 按照性别 (sex) 和白细胞计数 (logwbc) 绘制生存曲线</a></li>
+  <li><a href="#d-药物组-log-rank-检验的结论及统计量" id="toc-d-药物组-log-rank-检验的结论及统计量" class="nav-link" data-scroll-target="#d-药物组-log-rank-检验的结论及统计量">(d) 药物组 Log-rank 检验的结论及统计量</a></li>
+  <li><a href="#e-对-sex-和-logwbc-进行-log-rank-检验" id="toc-e-对-sex-和-logwbc-进行-log-rank-检验" class="nav-link" data-scroll-target="#e-对-sex-和-logwbc-进行-log-rank-检验">(e) 对 sex 和 logwbc 进行 Log-rank 检验</a></li>
+  <li><a href="#f-解读单变量-cox-比例风险模型" id="toc-f-解读单变量-cox-比例风险模型" class="nav-link" data-scroll-target="#f-解读单变量-cox-比例风险模型">(f) 解读单变量 Cox 比例风险模型</a></li>
+  <li><a href="#g-构建最佳拟合的-cox-ph-模型与交互作用检验" id="toc-g-构建最佳拟合的-cox-ph-模型与交互作用检验" class="nav-link" data-scroll-target="#g-构建最佳拟合的-cox-ph-模型与交互作用检验">(g) 构建最佳拟合的 Cox PH 模型与交互作用检验</a></li>
+  <li><a href="#h-绘制特定患者个体的预测生存曲线" id="toc-h-绘制特定患者个体的预测生存曲线" class="nav-link" data-scroll-target="#h-绘制特定患者个体的预测生存曲线">(h) 绘制特定患者个体的预测生存曲线</a></li>
+  <li><a href="#i-评估药物变量的比例风险-ph-假设" id="toc-i-评估药物变量的比例风险-ph-假设" class="nav-link" data-scroll-target="#i-评估药物变量的比例风险-ph-假设">(i) 评估药物变量的比例风险 (PH) 假设</a>
+  <ul class="collapse">
+  <li><a href="#图形法" id="toc-图形法" class="nav-link" data-scroll-target="#图形法">1. 图形法</a></li>
+  </ul></li>
+  <li><a href="#j-检验-sex-和-logwbc-的-ph-假设并分层" id="toc-j-检验-sex-和-logwbc-的-ph-假设并分层" class="nav-link" data-scroll-target="#j-检验-sex-和-logwbc-的-ph-假设并分层">(j) 检验 sex 和 logwbc 的 PH 假设并分层</a></li>
+  <li><a href="#题目三" id="toc-题目三" class="nav-link" data-scroll-target="#题目三">题目三</a></li>
+  <li><a href="#a总体生存分布呈现什么形态" id="toc-a总体生存分布呈现什么形态" class="nav-link" data-scroll-target="#a总体生存分布呈现什么形态">(a)总体生存分布呈现什么形态?</a></li>
+  <li><a href="#b-四种参数分布中哪一种更优为什么" id="toc-b-四种参数分布中哪一种更优为什么" class="nav-link" data-scroll-target="#b-四种参数分布中哪一种更优为什么">(b) 四种参数分布中，哪一种更优？为什么</a></li>
+  <li><a href="#c-从-k-m-曲线与参数模型拟合对比图中得出什么结论" id="toc-c-从-k-m-曲线与参数模型拟合对比图中得出什么结论" class="nav-link" data-scroll-target="#c-从-k-m-曲线与参数模型拟合对比图中得出什么结论">(c) 从 K-M 曲线与参数模型拟合对比图中，得出什么结论？</a></li>
+  <li><a href="#d-绘制这四种分布的估计危险率函数-hazard-functions" id="toc-d-绘制这四种分布的估计危险率函数-hazard-functions" class="nav-link" data-scroll-target="#d-绘制这四种分布的估计危险率函数-hazard-functions">(d) 绘制这四种分布的估计危险率函数 (Hazard Functions)</a></li>
+  <li><a href="#e-解读-weibull-aft-加速失效时间模型的输出" id="toc-e-解读-weibull-aft-加速失效时间模型的输出" class="nav-link" data-scroll-target="#e-解读-weibull-aft-加速失效时间模型的输出">(e) 解读 Weibull (AFT) 加速失效时间模型的输出</a></li>
+  <li><a href="#g-cloglog-曲线检验结论" id="toc-g-cloglog-曲线检验结论" class="nav-link" data-scroll-target="#g-cloglog-曲线检验结论">(g) Cloglog 曲线检验结论</a></li>
+  <li><a href="#h-ecog-评分对-weibull-模型的形状参数-shape-影响" id="toc-h-ecog-评分对-weibull-模型的形状参数-shape-影响" class="nav-link" data-scroll-target="#h-ecog-评分对-weibull-模型的形状参数-shape-影响">(h) ECOG 评分对 Weibull 模型的形状参数 (Shape) 影响</a></li>
+  <li><a href="#i-过去六个月的体重减轻-wtlossyn-对风险和模型形状的影响" id="toc-i-过去六个月的体重减轻-wtlossyn-对风险和模型形状的影响" class="nav-link" data-scroll-target="#i-过去六个月的体重减轻-wtlossyn-对风险和模型形状的影响">(i) 过去六个月的体重减轻 (wtlossyn) 对风险和模型形状的影响</a></li>
+  <li><a href="#j-绘制特定无症状且未减重患者的预测生存曲线" id="toc-j-绘制特定无症状且未减重患者的预测生存曲线" class="nav-link" data-scroll-target="#j-绘制特定无症状且未减重患者的预测生存曲线">(j) 绘制特定无症状且未减重患者的预测生存曲线</a></li>
+  </ul></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="hw7.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">生存分析</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Jiahao Tian </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="题目一" class="level1">
+<h1>题目一</h1>
+<section id="a-是无信息删失" class="level2">
+<h2 class="anchored" data-anchor-id="a-是无信息删失">(a) 是无信息删失</h2>
+<p>因为删失时间的分布不包括任何关于生存时间分布的参数，即 <span class="math inline">\(\lambda\)</span> 的信息，这由<span class="math inline">\(C_i\)</span> 的参数与 <span class="math inline">\(\lambda\)</span> 无关、且 <span class="math inline">\(T_i\)</span> 与 <span class="math inline">\(C_i\)</span> 独立保证。</p>
+</section>
+<section id="b-推导-lambda-的极大似然估计mle及其渐近分布" class="level2">
+<h2 class="anchored" data-anchor-id="b-推导-lambda-的极大似然估计mle及其渐近分布">(b) 推导 <span class="math inline">\(\lambda\)</span> 的极大似然估计（MLE）及其渐近分布</h2>
+<section id="极大似然估计mle的推导" class="level3">
+<h3 class="anchored" data-anchor-id="极大似然估计mle的推导">极大似然估计（MLE）的推导</h3>
+<p>令观测数据为 <span class="math inline">\((y_i, \delta_i)\)</span>，其中 <span class="math inline">\(y_i = \min(t_i, c_i)\)</span> 为观测到的生存时间，<span class="math inline">\(\delta_i = I(t_i \le c_i)\)</span> 为事件指示变量（<span class="math inline">\(\delta_i = 1\)</span> 表示观测到死亡事件，<span class="math inline">\(\delta_i = 0\)</span> 表示删失）。</p>
+<p>由于 <span class="math inline">\(T_i \sim \text{Exp}(\lambda)\)</span>，其概率密度函数（PDF）和生存函数（Survivor Function）分别为： <span class="math display">\[f(t) = \lambda e^{-\lambda t}\]</span></p>
+<p><span class="math display">\[S(t) = e^{-\lambda t}\]</span></p>
+<p>在无信息右删失下，样本的似然函数 <span class="math inline">\(L(\lambda)\)</span> 可以写为： <span class="math display">\[L(\lambda) = \prod_{i=1}^n [f(y_i)]^{\delta_i} [S(y_i)]^{1-\delta_i}\]</span></p>
+<p>代入指数分布： <span class="math display">\[L(\lambda) = \prod_{i=1}^n \left( \lambda e^{-\lambda y_i} \right)^{\delta_i} \left( e^{-\lambda y_i} \right)^{1-\delta_i} = \prod_{i=1}^n \lambda^{\delta_i} e^{-\lambda y_i}\]</span> <span class="math display">\[L(\lambda) = \lambda^{\sum_{i=1}^n \delta_i} e^{-\lambda \sum_{i=1}^n y_i}\]</span></p>
+<p>两边取对数，得到对数似然函数 <span class="math inline">\(\ell(\lambda)\)</span>： <span class="math display">\[\ell(\lambda) = \left( \sum_{i=1}^n \delta_i \right) \ln \lambda - \lambda \sum_{i=1}^n y_i\]</span></p>
+<p>求极值，对 <span class="math inline">\(\lambda\)</span> 求一阶导数并令其等于 0： <span class="math display">\[\frac{d\ell(\lambda)}{d\lambda} = \frac{\sum_{i=1}^n \delta_i}{\lambda} - \sum_{i=1}^n y_i = 0\]</span></p>
+<p>解得 <span class="math inline">\(\lambda\)</span> 的极大似然估计量 <span class="math inline">\(\hat{\lambda}\)</span>： <span class="math display">\[\hat{\lambda} = \frac{\sum_{i=1}^n \delta_i}{\sum_{i=1}^n y_i} \]</span></p>
+</section>
+<section id="渐近分布" class="level3">
+<h3 class="anchored" data-anchor-id="渐近分布">渐近分布</h3>
+<p>根据极大似然估计的渐近正态性，当 <span class="math inline">\(n \to \infty\)</span> 时： <span class="math display">\[\sqrt{n}(\hat{\lambda} - \lambda) \xrightarrow{d} N\left(0, I_1(\lambda)^{-1}\right)\]</span> 或者写为 <span class="math inline">\(\hat{\lambda} \sim_{a} N\left(\lambda, I(\lambda)^{-1}\right)\)</span>，其中 <span class="math inline">\(I(\lambda)\)</span> 为费雪信息量（Fisher Information）。</p>
+<p>首先求对数似然函数的二阶导数： <span class="math display">\[\frac{d^2\ell(\lambda)}{d\lambda^2} = -\frac{\sum_{i=1}^n \delta_i}{\lambda^2}\]</span></p>
+<p>费雪信息量 <span class="math inline">\(I(\lambda)\)</span> 为二阶导数负值的期望： <span class="math display">\[I(\lambda) = -E\left[ \frac{d^2\ell(\lambda)}{d\lambda^2} \right] = \frac{E\left[ \sum_{i=1}^n \delta_i \right]}{\lambda^2} = \frac{n P(\Delta_i = 1)}{\lambda^2}\]</span></p>
+<p>因此<span class="math inline">\(\hat{\lambda}\)</span> 的渐近方差为： <span class="math display">\[\text{Var}(\hat{\lambda}) \approx I(\lambda)^{-1} = \frac{\lambda^2}{n P(\Delta_i = 1)} \approx \frac{\hat{\lambda}^2}{\sum_{i=1}^n \delta_i}\]</span></p>
+<p>则<span class="math inline">\(\hat{\lambda}\)</span> 的渐近分布为： <span class="math display">\[\hat{\lambda} \sim_{a} N\left(\lambda, \frac{\lambda^2}{E[\sum \delta_i]}\right)\]</span></p>
+</section>
+</section>
+<section id="c-t_i-的概率密度函数和生存函数" class="level2">
+<h2 class="anchored" data-anchor-id="c-t_i-的概率密度函数和生存函数">(c) <span class="math inline">\(T_i\)</span> 的概率密度函数和生存函数？</h2>
+<p>已知真实生存时间 <span class="math inline">\(T_i\)</span> 服从两段的分段指数分布，其风险函数（Hazard Function）为： <span class="math display">\[h(t) = \begin{cases} \lambda_1 = e^{\nu_1}, &amp; \text{if } 0 = \tau_0 \le t &lt; \tau_1 \\ \lambda_2 = e^{\nu_2}, &amp; \text{if } \tau_1 \le t &lt; \tau_2 = \infty \end{cases}\]</span></p>
+<section id="生存函数-st-的推导" class="level3">
+<h3 class="anchored" data-anchor-id="生存函数-st-的推导">生存函数 <span class="math inline">\(S(t)\)</span> 的推导</h3>
+<p>生存函数与风险函数的关系为 <span class="math inline">\(S(t) = \exp\left( -H(t) \right)\)</span>，其中 <span class="math inline">\(H(t) = \int_0^t h(u) du\)</span> 为累积风险函数。</p>
+<ol type="1">
+<li><p><strong>当 <span class="math inline">\(0 \le t &lt; \tau_1\)</span> 时：</strong> <span class="math display">\[H(t) = \int_0^t \lambda_1 du = \lambda_1 t\]</span> <span class="math display">\[S(t) = e^{-\lambda_1 t}\]</span></p></li>
+<li><p><strong>当 <span class="math inline">\(t \ge \tau_1\)</span> 时：</strong> <span class="math display">\[H(t) = \int_0^{\tau_1} \lambda_1 du + \int_{\tau_1}^t \lambda_2 du = \lambda_1 \tau_1 + \lambda_2 (t - \tau_1)\]</span> <span class="math display">\[S(t) = e^{-\lambda_1 \tau_1 - \lambda_2(t - \tau_1)}\]</span></p></li>
+</ol>
+<p>综合两段，<strong>生存函数 <span class="math inline">\(S(t)\)</span></strong> 为： <span class="math display">\[S(t) = \begin{cases} e^{-\lambda_1 t}, &amp; \text{if } 0 \le t &lt; \tau_1 \\ e^{-\lambda_1 \tau_1 - \lambda_2(t - \tau_1)}, &amp; \text{if } t \ge \tau_1 \end{cases}\]</span></p>
+</section>
+<section id="概率密度函数-ft-的推导" class="level3">
+<h3 class="anchored" data-anchor-id="概率密度函数-ft-的推导">概率密度函数 <span class="math inline">\(f(t)\)</span> 的推导</h3>
+<p>利用公式 <span class="math inline">\(f(t) = h(t)S(t)\)</span>：</p>
+<ol type="1">
+<li><p><strong>当 <span class="math inline">\(0 \le t &lt; \tau_1\)</span> 时：</strong> <span class="math display">\[f(t) = \lambda_1 e^{-\lambda_1 t}\]</span></p></li>
+<li><p><strong>当 <span class="math inline">\(t \ge \tau_1\)</span> 时：</strong> <span class="math display">\[f(t) = \lambda_2 e^{-\lambda_1 \tau_1 - \lambda_2(t - \tau_1)}\]</span></p></li>
+</ol>
+<p>综合两段，将 <span class="math inline">\(\lambda_1 = e^{\nu_1}\)</span> 和 <span class="math inline">\(\lambda_2 = e^{\nu_2}\)</span> 代入，<strong>概率密度函数 <span class="math inline">\(f(t)\)</span></strong> 为： <span class="math display">\[f(t) = \begin{cases} e^{\nu_1} e^{-e^{\nu_1} t}, &amp; \text{if } 0 \le t &lt; \tau_1 \\ e^{\nu_2} e^{-e^{\nu_1} \tau_1 - e^{\nu_2}(t - \tau_1)}, &amp; \text{if } t \ge \tau_1 \end{cases}\]</span></p>
+</section>
+</section>
+<section id="d-推导-nu_1-nu_2-的-mle-及其渐近分布" class="level2">
+<h2 class="anchored" data-anchor-id="d-推导-nu_1-nu_2-的-mle-及其渐近分布">(d) 推导 <span class="math inline">\((\nu_1, \nu_2)\)</span> 的 MLE 及其渐近分布</h2>
+<section id="极大似然估计的推导" class="level3">
+<h3 class="anchored" data-anchor-id="极大似然估计的推导">极大似然估计的推导</h3>
+<p>定义指示变量 <span class="math inline">\(I_{ij}\)</span> 为观测时间 <span class="math inline">\(y_i\)</span> 是否落入区间 <span class="math inline">\(j\)</span>，<span class="math inline">\(y_{ij}\)</span> 为第 <span class="math inline">\(i\)</span> 个个体在区间 <span class="math inline">\(j\)</span> 中暴露的风险时间：</p>
+<ul>
+<li><p><span class="math inline">\(I_{i1} = I(0 \le y_i &lt; \tau_1), \quad I_{i2} = I(y_i \ge \tau_1)\)</span></p></li>
+<li><p><span class="math inline">\(y_{i1} = \min(y_i, \tau_1), \quad y_{i2} = \max(0, y_i - \tau_1)\)</span></p></li>
+</ul>
+<p>那么个体 <span class="math inline">\(i\)</span> 的总观测时间可以写为 <span class="math inline">\(y_i = y_{i1} + y_{i2}\)</span>。个体的死亡事件也可以落在不同的区间。令 <span class="math inline">\(d_{ij}\)</span> 为个体 <span class="math inline">\(i\)</span> 在区间 <span class="math inline">\(j\)</span> 内是否发生死亡事件：</p>
+<ul>
+<li><p><span class="math inline">\(d_{i1} = \delta_i I_{i1}\)</span></p></li>
+<li><p><span class="math inline">\(d_{i2} = \delta_i I_{i2}\)</span></p></li>
+</ul>
+<p>整个样本的对数似然函数 <span class="math inline">\(\ell(\nu_1, \nu_2)\)</span> 可以转换为各区间风险贡献的求和： <span class="math display">\[\ell(\nu_1, \nu_2) = \sum_{i=1}^n \sum_{j=1}^2 \left[ d_{ij} \ln \lambda_j - \lambda_j y_{ij} \right]\]</span></p>
+<p>将 <span class="math inline">\(\lambda_j = e^{\nu_j}\)</span>（则 <span class="math inline">\(\ln \lambda_j = \nu_j\)</span>）代入： <span class="math display">\[\ell(\nu_1, \nu_2) = \sum_{i=1}^n \left( d_{i1}\nu_1 - e^{\nu_1}y_{i1} \right) + \sum_{i=1}^n \left( d_{i2}\nu_2 - e^{\nu_2}y_{i2} \right)\]</span></p>
+<p>分别对 <span class="math inline">\(\nu_1\)</span> 和 <span class="math inline">\(\nu_2\)</span> 求一阶导数： <span class="math display">\[\frac{\partial \ell}{\partial \nu_1} = \sum_{i=1}^n d_{i1} - e^{\nu_1}\sum_{i=1}^n y_{i1} = 0 \implies e^{\hat{\nu}_1} = \frac{\sum d_{i1}}{\sum y_{i1}}\]</span> <span class="math display">\[\frac{\partial \ell}{\partial \nu_2} = \sum_{i=1}^n d_{i2} - e^{\nu_2}\sum_{i=1}^n y_{i2} = 0 \implies e^{\hat{\nu}_2} = \frac{\sum d_{i2}}{\sum y_{i2}}\]</span></p>
+<p>定义 <span class="math inline">\(D_j = \sum_{i=1}^n d_{ij}\)</span> 为区间 <span class="math inline">\(j\)</span> 内的总死亡人数，<span class="math inline">\(V_j = \sum_{i=1}^n y_{ij}\)</span> 为样本在区间 <span class="math inline">\(j\)</span> 内的总暴露风险时间。解得 MLE 为： <span class="math display">\[\hat{\nu}_1 = \ln\left( \frac{D_1}{V_1} \right), \quad \hat{\nu}_2 = \ln\left( \frac{D_2}{V_2} \right)\]</span></p>
+</section>
+<section id="渐近分布的推导" class="level3">
+<h3 class="anchored" data-anchor-id="渐近分布的推导">渐近分布的推导</h3>
+<p>计算观测到的费雪信息矩阵（Hessian 矩阵逆）。因为交叉二阶导数 <span class="math inline">\(\frac{\partial^2 \ell}{\partial \nu_1 \partial \nu_2} = 0\)</span>，所以信息矩阵是对角阵： <span class="math display">\[\frac{\partial^2 \ell}{\partial \nu_1^2} = -e^{\nu_1}\sum_{i=1}^n y_{i1} = -e^{\nu_1}V_1\]</span> <span class="math display">\[\frac{\partial^2 \ell}{\partial \nu_2^2} = -e^{\nu_2}\sum_{i=1}^n y_{i2} = -e^{\nu_2}V_2\]</span></p>
+<p>在联合 MLE 处评估，得到估计的方差： <span class="math display">\[\text{Var}(\hat{\nu}_1) \approx \left( e^{\hat{\nu}_1}V_1 \right)^{-1} = \frac{1}{D_1}\]</span> <span class="math display">\[\text{Var}(\hat{\nu}_2) \approx \left( e^{\hat{\nu}_2}V_2 \right)^{-1} = \frac{1}{D_2}\]</span></p>
+<p>因此，<span class="math inline">\((\hat{\nu}_1, \hat{\nu}_2)\)</span> 的渐近分布为两个独立的正态分布： <span class="math display">\[\begin{pmatrix} \hat{\nu}_1 \\ \hat{\nu}_2 \end{pmatrix} \sim_{a} N\left( \begin{pmatrix} \nu_1 \\ \nu_2 \end{pmatrix}, \begin{pmatrix} \frac{1}{D_1} &amp; 0 \\ 0 &amp; \frac{1}{D_2} \end{pmatrix} \right)\]</span></p>
+</section>
+<section id="为什么要把-lambda-参数化为-nu-即-lambda-enu" class="level3">
+<h3 class="anchored" data-anchor-id="为什么要把-lambda-参数化为-nu-即-lambda-enu">为什么要把 <span class="math inline">\(\lambda\)</span> 参数化为 <span class="math inline">\(\nu\)</span> （即 <span class="math inline">\(\lambda = e^\nu\)</span>）？</h3>
+<ol type="1">
+<li><p><strong>解除参数值域的限制</strong>：风险率 <span class="math inline">\(\lambda\)</span> 作为一个概率变化率，<strong>必须严格大于 0</strong>。如果直接对 <span class="math inline">\(\lambda\)</span> 进行数值优化可能会跌入负数区域导致报错。而将其参数化为 <span class="math inline">\(\lambda = e^\nu\)</span> 后，<span class="math inline">\(\nu\)</span> 的取值范围变成了整个实数集 <span class="math inline">\((-\infty, +\infty)\)</span></p></li>
+<li><p><strong>渐近正态性更好</strong>：由于 <span class="math inline">\(\nu = \ln \lambda\)</span> 是对数尺度，其标准误和对数似然函数的形状在有限样本下通常比原尺度的 <span class="math inline">\(\lambda\)</span> 更接近对称的正态分布。基于 <span class="math inline">\(\hat{\nu}\)</span> 算出来的置信区间再通过 <span class="math inline">\(\exp(\hat{\nu})\)</span> 转换回去，能够保证得到的 <span class="math inline">\(\lambda\)</span> 置信区间下界不小于 <span class="math inline">\(0\)</span></p></li>
+</ol>
+<hr>
+</section>
+</section>
+<section id="附加题t_i-与-c_i-独立是否足以说明删失是无信息的" class="level2">
+<h2 class="anchored" data-anchor-id="附加题t_i-与-c_i-独立是否足以说明删失是无信息的">【附加题】<span class="math inline">\(T_i\)</span> 与 <span class="math inline">\(C_i\)</span> 独立是否足以说明删失是无信息的？</h2>
+<p>反例：假设 <span class="math inline">\(T_i\)</span> 和 <span class="math inline">\(C_i\)</span> 相互独立，但它们都服从<strong>相同参数 <span class="math inline">\(\lambda\)</span></strong> 的指数分布。当观测到一个样本被删失（即 <span class="math inline">\(y_i = C_i\)</span>）时，这个具体的删失时间值 <span class="math inline">\(y_i\)</span> 本身也在提供了关于 <span class="math inline">\(\lambda\)</span> 大小的统计信息。因此只有当 <span class="math inline">\(T_i\)</span> 与 <span class="math inline">\(C_i\)</span> 独立，且控制 <span class="math inline">\(C_i\)</span> 的分布参数与控制 <span class="math inline">\(T_i\)</span> 的参数空间正交时，删失才是无信息的。</p>
+</section>
+</section>
+<section id="题目二" class="level1">
+<h1>题目二</h1>
+<section id="数据加载" class="level2">
+<h2 class="anchored" data-anchor-id="数据加载">数据加载</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(survival)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>Leuk <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"Leuk.csv"</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>leuk.survobj <span class="ot">&lt;-</span> <span class="fu">Surv</span>(<span class="at">time =</span> Leuk<span class="sc">$</span>time, <span class="at">event =</span> Leuk<span class="sc">$</span>cens)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</section>
+<section id="a-两个治疗组差异" class="level2">
+<h2 class="anchored" data-anchor-id="a-两个治疗组差异">(a) 两个治疗组差异</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(Leuk<span class="sc">$</span>drug, Leuk<span class="sc">$</span>cens)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>   
+     0  1
+  0  0 21
+  1 12  9</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">by</span>(Leuk<span class="sc">$</span>time, Leuk<span class="sc">$</span>drug, summary)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Leuk$drug: 0
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+  1.000   4.000   8.000   8.667  12.000  23.000 
+------------------------------------------------------------ 
+Leuk$drug: 1
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+    6.0     9.0    16.0    17.1    23.0    35.0 </code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">boxplot</span>(time <span class="sc">~</span> drug, <span class="at">data =</span> Leuk, <span class="at">col =</span> <span class="fu">c</span>(<span class="st">"salmon"</span>, <span class="st">"lightblue"</span>),</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>        <span class="at">names =</span> <span class="fu">c</span>(<span class="st">"Placebo (0)"</span>, <span class="st">"6-MP (1)"</span>),</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>        <span class="at">ylab =</span> <span class="st">"Remission Time (weeks)"</span>, <span class="at">main =</span> <span class="st">"Remission Times by Treatment"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="hw7_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>从初步的统计结果和箱线图可以看出，6-MP 组的整体缓解时间明显长于 Placebo 组，且 Placebo 组的缓解时间分布更为集中，而 6-MP 组存在更多的长尾现象，这意味着可能有更多的右删失数据。</p>
+</section>
+<section id="b-kaplan-meier-曲线" class="level2">
+<h2 class="anchored" data-anchor-id="b-kaplan-meier-曲线">(b) Kaplan-Meier 曲线</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>leuk.kmdrug <span class="ot">&lt;-</span> <span class="fu">survfit</span>(leuk.survobj <span class="sc">~</span> drug, <span class="at">data =</span> Leuk)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(leuk.kmdrug, <span class="at">col =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">lty =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">lwd =</span> <span class="dv">2</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">"Remission times (weeks)"</span>, </span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>     <span class="at">ylab =</span> <span class="st">"Proportion in remission"</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"topright"</span>, <span class="fu">c</span>(<span class="st">"Placebo"</span>, <span class="st">"6-MP"</span>), <span class="at">lty =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">col =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="fu">title</span>(<span class="st">"K-M curves for the two treatment groups"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="hw7_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>K-M 曲线显示：代表 6-MP 的曲线（绿色虚线）在任何时间点都始终位于代表安慰剂的曲线（红色实线）上方。得出结论：6-MP 显著提高了患者维持在缓解期的概率（生存率更高）。</p>
+</section>
+<section id="c-按照性别-sex-和白细胞计数-logwbc-绘制生存曲线" class="level2">
+<h2 class="anchored" data-anchor-id="c-按照性别-sex-和白细胞计数-logwbc-绘制生存曲线">(c) 按照性别 (sex) 和白细胞计数 (logwbc) 绘制生存曲线</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">survfit</span>(leuk.survobj <span class="sc">~</span> sex, <span class="at">data =</span> Leuk), <span class="at">col =</span> <span class="dv">4</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">lty =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">lwd =</span> <span class="dv">2</span>,</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">"Remission times (weeks)"</span>, <span class="at">ylab =</span> <span class="st">"Survival Probability"</span>,</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>     <span class="at">main =</span> <span class="st">"K-M curves by Sex"</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"topright"</span>, <span class="fu">c</span>(<span class="st">"Female (0)"</span>, <span class="st">"Male (1)"</span>), <span class="at">col =</span> <span class="dv">4</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">lty =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="hw7_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>Leuk<span class="sc">$</span>logwbc_group <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(Leuk<span class="sc">$</span>logwbc <span class="sc">&gt;</span> <span class="fu">median</span>(Leuk<span class="sc">$</span>logwbc), <span class="st">"High logWBC"</span>, <span class="st">"Low logWBC"</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">survfit</span>(leuk.survobj <span class="sc">~</span> logwbc_group, <span class="at">data =</span> Leuk), <span class="at">col =</span> <span class="fu">c</span>(<span class="st">"darkorange"</span>, <span class="st">"purple"</span>), </span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>     <span class="at">lty =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">lwd =</span> <span class="dv">2</span>, <span class="at">xlab =</span> <span class="st">"Remission times (weeks)"</span>, <span class="at">ylab =</span> <span class="st">"Survival Probability"</span>,</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>     <span class="at">main =</span> <span class="st">"K-M curves by logWBC (Median Split)"</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"topright"</span>, <span class="fu">c</span>(<span class="st">"High logWBC"</span>, <span class="st">"Low logWBC"</span>), <span class="at">col =</span> <span class="fu">c</span>(<span class="st">"darkorange"</span>, <span class="st">"purple"</span>), <span class="at">lty =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="hw7_files/figure-html/unnamed-chunk-4-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="d-药物组-log-rank-检验的结论及统计量" class="level2">
+<h2 class="anchored" data-anchor-id="d-药物组-log-rank-检验的结论及统计量">(d) 药物组 Log-rank 检验的结论及统计量</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">survdiff</span>(leuk.survobj <span class="sc">~</span> drug, <span class="at">data =</span> Leuk)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Call:
+survdiff(formula = leuk.survobj ~ drug, data = Leuk)
+
+        N Observed Expected (O-E)^2/E (O-E)^2/V
+drug=0 21       21     10.7      9.77      16.8
+drug=1 21        9     19.3      5.46      16.8
+
+ Chisq= 16.8  on 1 degrees of freedom, p= 4e-05 </code></pre>
+</div>
+</div>
+<p>结论：测试结果极显著，因此拒绝原假设，认为 6-MP 组和安慰剂组的生存曲线存在显著差异。</p>
+</section>
+<section id="e-对-sex-和-logwbc-进行-log-rank-检验" class="level2">
+<h2 class="anchored" data-anchor-id="e-对-sex-和-logwbc-进行-log-rank-检验">(e) 对 sex 和 logwbc 进行 Log-rank 检验</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">survdiff</span>(leuk.survobj <span class="sc">~</span> sex, <span class="at">data =</span> Leuk)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Call:
+survdiff(formula = leuk.survobj ~ sex, data = Leuk)
+
+       N Observed Expected (O-E)^2/E (O-E)^2/V
+sex=0 22       16     14.2     0.240     0.557
+sex=1 20       14     15.8     0.214     0.557
+
+ Chisq= 0.6  on 1 degrees of freedom, p= 0.5 </code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">survdiff</span>(leuk.survobj <span class="sc">~</span> logwbc, <span class="at">data =</span> Leuk)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Call:
+survdiff(formula = leuk.survobj ~ logwbc, data = Leuk)
+
+            N Observed Expected (O-E)^2/E (O-E)^2/V
+logwbc=1.45 1        0   1.5387  1.54e+00  1.79e+00
+logwbc=1.47 1        0   1.5387  1.54e+00  1.79e+00
+logwbc=1.5  1        1   0.7532  8.09e-02  8.85e-02
+logwbc=1.78 1        0   1.5387  1.54e+00  1.79e+00
+logwbc=1.97 1        1   1.5387  1.89e-01  2.19e-01
+logwbc=2.01 1        0   1.0307  1.03e+00  1.12e+00
+logwbc=2.05 1        0   1.0307  1.03e+00  1.12e+00
+logwbc=2.12 1        1   0.6421  1.99e-01  2.17e-01
+logwbc=2.16 1        0   1.0307  1.03e+00  1.12e+00
+logwbc=2.2  1        0   1.5387  1.54e+00  1.79e+00
+logwbc=2.3  1        1   0.8824  1.57e-02  1.71e-02
+logwbc=2.31 1        1   0.3260  1.39e+00  1.48e+00
+logwbc=2.32 2        2   1.7563  3.38e-02  3.82e-02
+logwbc=2.42 1        1   0.1780  3.80e+00  3.98e+00
+logwbc=2.53 1        0   1.5387  1.54e+00  1.79e+00
+logwbc=2.57 1        1   1.5387  1.89e-01  2.19e-01
+logwbc=2.6  1        0   0.6421  6.42e-01  6.99e-01
+logwbc=2.7  1        0   0.5469  5.47e-01  5.94e-01
+logwbc=2.73 1        1   1.2529  5.11e-02  5.72e-02
+logwbc=2.8  2        1   0.5510  3.66e-01  3.99e-01
+logwbc=2.88 1        1   0.8157  4.16e-02  4.55e-02
+logwbc=2.95 1        1   1.0307  9.16e-04  9.97e-04
+logwbc=2.96 1        1   0.5469  3.75e-01  4.08e-01
+logwbc=3.05 1        1   0.5034  4.90e-01  5.34e-01
+logwbc=3.06 1        1   0.7532  8.09e-02  8.85e-02
+logwbc=3.2  1        0   0.3260  3.26e-01  3.47e-01
+logwbc=3.26 1        1   0.5034  4.90e-01  5.34e-01
+logwbc=3.28 1        1   0.3260  1.39e+00  1.48e+00
+logwbc=3.49 2        2   0.8772  1.44e+00  1.57e+00
+logwbc=3.52 1        1   0.5034  4.90e-01  5.34e-01
+logwbc=3.6  1        1   0.9538  2.24e-03  2.44e-03
+logwbc=3.97 1        1   0.2351  2.49e+00  2.62e+00
+logwbc=4.01 1        1   0.1239  6.19e+00  6.48e+00
+logwbc=4.06 1        1   0.3260  1.39e+00  1.48e+00
+logwbc=4.36 1        1   0.1780  3.80e+00  3.98e+00
+logwbc=4.43 1        1   0.3605  1.13e+00  1.20e+00
+logwbc=4.48 1        1   0.0976  8.34e+00  8.77e+00
+logwbc=4.91 1        1   0.0976  8.34e+00  8.77e+00
+logwbc=5    1        1   0.0476  1.90e+01  2.00e+01
+
+ Chisq= 94  on 38 degrees of freedom, p= 1e-06 </code></pre>
+</div>
+</div>
+<p>对 sex（分类变量）使用 Log-rank 检验是合适的。可以通过 <span class="math inline">\(p = 0.5\)</span> 保留原假设（和性别无关） ；但是对 logwbc（连续变量）直接使用 Log-rank 检验是不可以的，因为Log-rank 检验是为比较多个离散组别的生存曲线而设计的，如果分析连续变量，则自由度太高，没有好的解释效果。</p>
+</section>
+<section id="f-解读单变量-cox-比例风险模型" class="level2">
+<h2 class="anchored" data-anchor-id="f-解读单变量-cox-比例风险模型">(f) 解读单变量 Cox 比例风险模型</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>leuk.ph <span class="ot">&lt;-</span> <span class="fu">coxph</span>(leuk.survobj <span class="sc">~</span> drug, <span class="at">data =</span> Leuk)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(leuk.ph)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Call:
+coxph(formula = leuk.survobj ~ drug, data = Leuk)
+
+  n= 42, number of events= 30 
+
+        coef exp(coef) se(coef)      z Pr(&gt;|z|)    
+drug -1.5721    0.2076   0.4124 -3.812 0.000138 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+     exp(coef) exp(-coef) lower .95 upper .95
+drug    0.2076      4.817   0.09251    0.4659
+
+Concordance= 0.69  (se = 0.041 )
+Likelihood ratio test= 16.35  on 1 df,   p=5e-05
+Wald test            = 14.53  on 1 df,   p=1e-04
+Score (logrank) test = 17.25  on 1 df,   p=3e-05</code></pre>
+</div>
+</div>
+<p>结论：输出中的 coef 为负值，说明 drug = 1（6-MP）会降低风险； HR &lt; 1，说明 6-MP 组相比安慰剂组，患者复发（退出缓解期）的风险降低了 <span class="math inline">\(80\%\)</span>；由于 <span class="math inline">\(p\)</span> 值极小，拒绝原假设，确认药物效应显著。</p>
+</section>
+<section id="g-构建最佳拟合的-cox-ph-模型与交互作用检验" class="level2">
+<h2 class="anchored" data-anchor-id="g-构建最佳拟合的-cox-ph-模型与交互作用检验">(g) 构建最佳拟合的 Cox PH 模型与交互作用检验</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>leuk.ph_full <span class="ot">&lt;-</span> <span class="fu">coxph</span>(leuk.survobj <span class="sc">~</span> drug <span class="sc">*</span> logwbc <span class="sc">+</span> sex, <span class="at">data =</span> Leuk)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(leuk.ph_full)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Call:
+coxph(formula = leuk.survobj ~ drug * logwbc + sex, data = Leuk)
+
+  n= 42, number of events= 30 
+
+               coef exp(coef) se(coef)      z Pr(&gt;|z|)    
+drug        -2.7303    0.0652   1.7516 -1.559 0.119056    
+logwbc       1.5183    4.5644   0.3961  3.833 0.000127 ***
+sex          0.3635    1.4383   0.4487  0.810 0.417942    
+drug:logwbc  0.3910    1.4784   0.5336  0.733 0.463709    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+            exp(coef) exp(-coef) lower .95 upper .95
+drug           0.0652    15.3379  0.002105     2.019
+logwbc         4.5644     0.2191  2.100055     9.921
+sex            1.4383     0.6953  0.596884     3.466
+drug:logwbc    1.4784     0.6764  0.519535     4.207
+
+Concordance= 0.858  (se = 0.04 )
+Likelihood ratio test= 47.72  on 4 df,   p=1e-09
+Wald test            = 32.14  on 4 df,   p=2e-06
+Score (logrank) test = 51.04  on 4 df,   p=2e-10</code></pre>
+</div>
+</div>
+<p>交互项 drug:logwbc 和协变量 sex 都不显著，应当被剔除。最合适的“最佳模型”是仅包含 drug 和 logwbc 两个主效应的 Cox 模型。drug:logwbc 的 <span class="math inline">\(p\)</span> 值为 0.463709，这意味着药物效应（drug）与患者的白细胞计数对数（logwbc）之间不存在显著的交互作用；sex 的 <span class="math inline">\(p\)</span> 值为 0.417942，在控制了药物和白细胞计数的情况下，性别对白血病患者的缓解期生存风险没有显著独立影响。</p>
+</section>
+<section id="h-绘制特定患者个体的预测生存曲线" class="level2">
+<h2 class="anchored" data-anchor-id="h-绘制特定患者个体的预测生存曲线">(h) 绘制特定患者个体的预测生存曲线</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>best_model <span class="ot">&lt;-</span> <span class="fu">coxph</span>(leuk.survobj <span class="sc">~</span> drug <span class="sc">+</span> logwbc, <span class="at">data =</span> Leuk)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>new_patient <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">drug =</span> <span class="dv">1</span>, <span class="at">logwbc =</span> <span class="fl">4.00</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">survfit</span>(best_model, <span class="at">newdata =</span> new_patient), </span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>     <span class="at">col =</span> <span class="st">"blue"</span>, <span class="at">lwd =</span> <span class="dv">2</span>,</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">"Time (weeks)"</span>, <span class="at">ylab =</span> <span class="st">"Predicted Survival Probability"</span>,</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>     <span class="at">main =</span> <span class="st">"Predicted Survival: 6-MP patient with logWBC=4.00"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="hw7_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="i-评估药物变量的比例风险-ph-假设" class="level2">
+<h2 class="anchored" data-anchor-id="i-评估药物变量的比例风险-ph-假设">(i) 评估药物变量的比例风险 (PH) 假设</h2>
+<section id="图形法" class="level3">
+<h3 class="anchored" data-anchor-id="图形法">1. 图形法</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">survfit</span>(leuk.survobj <span class="sc">~</span> drug, <span class="at">data =</span> Leuk), <span class="at">col =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">lty =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>,</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>     <span class="at">fun =</span> <span class="st">"cloglog"</span>, <span class="at">xlab =</span> <span class="st">"Time of remission (log scale)"</span>,</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>     <span class="at">ylab =</span> <span class="st">"log(-log(S(t)))"</span>, <span class="at">main =</span> <span class="st">"Cloglog plot for Drug"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="hw7_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>两条曲线大致平行，说明 PH 假设成立。 ### 2.统计检验法</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cox.zph</span>(leuk.ph)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>        chisq df    p
+drug   0.0229  1 0.88
+GLOBAL 0.0229  1 0.88</code></pre>
+</div>
+</div>
+<p>输出的全局及各变量的 <span class="math inline">\(p &gt; 0.05\)</span>，则没有足够的证据拒绝 PH 假设，认为模型满足比例风险前提。</p>
+</section>
+</section>
+<section id="j-检验-sex-和-logwbc-的-ph-假设并分层" class="level2">
+<h2 class="anchored" data-anchor-id="j-检验-sex-和-logwbc-的-ph-假设并分层">(j) 检验 sex 和 logwbc 的 PH 假设并分层</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>leuk.ph_all <span class="ot">&lt;-</span> <span class="fu">coxph</span>(leuk.survobj <span class="sc">~</span> drug <span class="sc">+</span> sex <span class="sc">+</span> logwbc, <span class="at">data =</span> Leuk)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cox.zph</span>(leuk.ph_all)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>       chisq df    p
+drug   0.036  1 0.85
+sex    5.420  1 0.02
+logwbc 0.142  1 0.71
+GLOBAL 5.879  3 0.12</code></pre>
+</div>
+</div>
+<p>不能将违背PH 假设的sex变量直接作为协变量放入模型中，而应该对其进行分层（stratify）。这样模型会为每一层（男性/女性）估计单独的基础风险函数 (baseline hazard)，但仍假定其他变量（如 drug 和 logwbc）的效应在各层中是相同的。</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>leuk.sc <span class="ot">&lt;-</span> <span class="fu">coxph</span>(leuk.survobj <span class="sc">~</span> drug <span class="sc">+</span> logwbc <span class="sc">+</span> <span class="fu">strata</span>(sex), <span class="at">data =</span> Leuk)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(leuk.sc)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Call:
+coxph(formula = leuk.survobj ~ drug + logwbc + strata(sex), data = Leuk)
+
+  n= 42, number of events= 30 
+
+          coef exp(coef) se(coef)      z Pr(&gt;|z|)    
+drug   -0.9981    0.3686   0.4736 -2.108   0.0351 *  
+logwbc  1.4537    4.2787   0.3441  4.225 2.39e-05 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+       exp(coef) exp(-coef) lower .95 upper .95
+drug      0.3686     2.7131    0.1457    0.9324
+logwbc    4.2787     0.2337    2.1799    8.3982
+
+Concordance= 0.812  (se = 0.059 )
+Likelihood ratio test= 32.06  on 2 df,   p=1e-07
+Wald test            = 22.75  on 2 df,   p=1e-05
+Score (logrank) test = 30.8  on 2 df,   p=2e-07</code></pre>
+</div>
+</div>
+</section>
+<section id="题目三" class="level2">
+<h2 class="anchored" data-anchor-id="题目三">题目三</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(survival)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(flexsurv)</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>lungdat <span class="ot">&lt;-</span> lung </span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>lungdat<span class="sc">$</span>status <span class="ot">&lt;-</span> lungdat<span class="sc">$</span>status <span class="sc">-</span> <span class="dv">1</span> </span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>lungdat<span class="sc">$</span>ph.ecogcat <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(lungdat<span class="sc">$</span>ph.ecog <span class="sc">&gt;=</span> <span class="dv">2</span>, <span class="dv">2</span>, lungdat<span class="sc">$</span>ph.ecog)</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>lungdat<span class="sc">$</span>wtlossyn <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(lungdat<span class="sc">$</span>wt.loss <span class="sc">&lt;</span> <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">0</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</section>
+<section id="a总体生存分布呈现什么形态" class="level2">
+<h2 class="anchored" data-anchor-id="a总体生存分布呈现什么形态">(a)总体生存分布呈现什么形态?</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">survfit</span>(<span class="fu">Surv</span>(time, status) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> lungdat), </span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>     <span class="at">main =</span> <span class="st">"Overall Survival Distribution of Lung Cancer Patients"</span>,</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">"Time (days)"</span>, <span class="at">ylab =</span> <span class="st">"Survival Probability"</span>, </span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>     <span class="at">conf.int =</span> <span class="cn">TRUE</span>, <span class="at">col =</span> <span class="st">"black"</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="fl">0.5</span>, <span class="at">col =</span> <span class="st">"gray"</span>, <span class="at">lty =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="hw7_files/figure-html/unnamed-chunk-15-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>结论： 总体生存曲线呈现出一个在初期下降较快，随后带有长尾（Long-tail）的形态。通过辅助线可以看出，患者的中位生存时间大约在 310 天左右。由于曲线并非直线下降，这暗示了风险率可能并不是常数，简单的指数分布可能无法完美拟合。</p>
+</section>
+<section id="b-四种参数分布中哪一种更优为什么" class="level2">
+<h2 class="anchored" data-anchor-id="b-四种参数分布中哪一种更优为什么">(b) 四种参数分布中，哪一种更优？为什么</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>ex <span class="ot">&lt;-</span> <span class="fu">flexsurvreg</span>(<span class="fu">Surv</span>(time, status) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> lungdat, <span class="at">dist =</span> <span class="st">"exponential"</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>we <span class="ot">&lt;-</span> <span class="fu">flexsurvreg</span>(<span class="fu">Surv</span>(time, status) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> lungdat, <span class="at">dist =</span> <span class="st">"weibull"</span>)</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>go <span class="ot">&lt;-</span> <span class="fu">flexsurvreg</span>(<span class="fu">Surv</span>(time, status) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> lungdat, <span class="at">dist =</span> <span class="st">"gompertz"</span>)</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>gg <span class="ot">&lt;-</span> <span class="fu">flexsurvreg</span>(<span class="fu">Surv</span>(time, status) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> lungdat, <span class="at">dist =</span> <span class="st">"gengamma"</span>)</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>AIC_values <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">Exponential =</span> <span class="fu">AIC</span>(ex), <span class="at">Weibull =</span> <span class="fu">AIC</span>(we), </span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>                <span class="at">Gompertz =</span> <span class="fu">AIC</span>(go), <span class="at">GenGamma =</span> <span class="fu">AIC</span>(gg))</span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="fu">sort</span>(AIC_values)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>    Weibull    GenGamma    Gompertz Exponential 
+   2311.702    2313.380    2314.711    2326.676 </code></pre>
+</div>
+</div>
+<p>评价模型拟合优度的标准是 AIC 值越小越好，因此weibull表现出了较好的拟合优度。</p>
+</section>
+<section id="c-从-k-m-曲线与参数模型拟合对比图中得出什么结论" class="level2">
+<h2 class="anchored" data-anchor-id="c-从-k-m-曲线与参数模型拟合对比图中得出什么结论">(c) 从 K-M 曲线与参数模型拟合对比图中，得出什么结论？</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(gg, <span class="at">ci =</span> <span class="cn">FALSE</span>, <span class="at">conf.int =</span> <span class="cn">FALSE</span>, <span class="at">ylab =</span> <span class="st">"Survival Probability"</span>, <span class="at">xlab =</span> <span class="st">"Time (days)"</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(we, <span class="at">col =</span> <span class="st">"blue"</span>, <span class="at">ci =</span> <span class="cn">FALSE</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(go, <span class="at">col =</span> <span class="st">"green"</span>, <span class="at">ci =</span> <span class="cn">FALSE</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(ex, <span class="at">col =</span> <span class="st">"purple"</span>, <span class="at">ci =</span> <span class="cn">FALSE</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"topright"</span>, <span class="at">lty =</span> <span class="dv">1</span>, <span class="at">lwd =</span> <span class="dv">2</span>,</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>       <span class="at">col =</span> <span class="fu">c</span>(<span class="st">"black"</span>, <span class="st">"purple"</span>, <span class="st">"blue"</span>, <span class="st">"green"</span>, <span class="st">"red"</span>),</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>       <span class="fu">c</span>(<span class="st">"KM"</span>, <span class="st">"Exponential"</span>, <span class="st">"Weibull"</span>, <span class="st">"Gompertz"</span>, <span class="st">"GenGamma"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="hw7_files/figure-html/unnamed-chunk-17-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>通过视觉对比，我们可以发现指数分布（紫色线）严重偏离了非参数的黑线 K-M 估计，证明常数风险率的假设不成立。而 Weibull（蓝色线） 和 GenGamma（红色线） 能够极其紧密地贴合 K-M 经验曲线。这从图像上进一步印证了我们在 (b) 中通过 AIC 得出的结论。</p>
+</section>
+<section id="d-绘制这四种分布的估计危险率函数-hazard-functions" class="level2">
+<h2 class="anchored" data-anchor-id="d-绘制这四种分布的估计危险率函数-hazard-functions">(d) 绘制这四种分布的估计危险率函数 (Hazard Functions)</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(gg, <span class="at">type =</span> <span class="st">"hazard"</span>, <span class="at">ci =</span> <span class="cn">FALSE</span>, <span class="at">col =</span> <span class="st">"red"</span>, <span class="at">lwd =</span> <span class="dv">2</span>,</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>     <span class="at">main =</span> <span class="st">"Estimated Hazard Functions for Four Distributions"</span>,</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">"Time (days)"</span>, <span class="at">ylab =</span> <span class="st">"Hazard Rate"</span>)</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(we, <span class="at">type =</span> <span class="st">"hazard"</span>, <span class="at">col =</span> <span class="st">"blue"</span>, <span class="at">ci =</span> <span class="cn">FALSE</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(go, <span class="at">type =</span> <span class="st">"hazard"</span>, <span class="at">col =</span> <span class="st">"green"</span>, <span class="at">ci =</span> <span class="cn">FALSE</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(ex, <span class="at">type =</span> <span class="st">"hazard"</span>, <span class="at">col =</span> <span class="st">"purple"</span>, <span class="at">ci =</span> <span class="cn">FALSE</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"topright"</span>, <span class="at">lty =</span> <span class="dv">1</span>, <span class="at">lwd =</span> <span class="dv">2</span>,</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>       <span class="at">col =</span> <span class="fu">c</span>(<span class="st">"red"</span>, <span class="st">"blue"</span>, <span class="st">"green"</span>, <span class="st">"purple"</span>),</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>       <span class="fu">c</span>(<span class="st">"GenGamma"</span>, <span class="st">"Weibull"</span>, <span class="st">"Gompertz"</span>, <span class="st">"Exponential"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="hw7_files/figure-html/unnamed-chunk-18-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="e-解读-weibull-aft-加速失效时间模型的输出" class="level2">
+<h2 class="anchored" data-anchor-id="e-解读-weibull-aft-加速失效时间模型的输出">(e) 解读 Weibull (AFT) 加速失效时间模型的输出</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>we.reg <span class="ot">&lt;-</span> <span class="fu">flexsurvreg</span>(<span class="fu">Surv</span>(time, status) <span class="sc">~</span> <span class="fu">factor</span>(ph.ecogcat), </span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>                      <span class="at">data =</span> lungdat, <span class="at">dist =</span> <span class="st">"weibull"</span>)</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>we.reg</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Call:
+flexsurvreg(formula = Surv(time, status) ~ factor(ph.ecogcat), 
+    data = lungdat, dist = "weibull")
+
+Estimates: 
+                     data mean  est       L95%      U95%      se      
+shape                      NA     1.3555    1.2005    1.5304    0.0839
+scale                      NA   555.7900  437.8351  705.5225   67.6455
+factor(ph.ecogcat)1    0.4978    -0.2648   -0.5519    0.0224    0.1465
+factor(ph.ecogcat)2    0.2247    -0.6824   -1.0074   -0.3573    0.1658
+                     exp(est)  L95%      U95%    
+shape                      NA        NA        NA
+scale                      NA        NA        NA
+factor(ph.ecogcat)1    0.7674    0.5758    1.0227
+factor(ph.ecogcat)2    0.5054    0.3652    0.6995
+
+N = 227,  Events: 164,  Censored: 63
+Total time at risk: 69522
+Log-likelihood = -1138.825, df = 4
+AIC = 2285.651</code></pre>
+</div>
+</div>
+<p>exp(est) 列显示 factor(ph.ecogcat)1 为 0.77，ph.ecogcat2 为 0.51。这意味着与 ECOG 0 级患者相比，ECOG 1 级和 2 级患者的预期生存时间分别缩短至原来的 77% 和 51%，ECOG 评分越高生存预后越差。</p>
+</section>
+<section id="g-cloglog-曲线检验结论" class="level2">
+<h2 class="anchored" data-anchor-id="g-cloglog-曲线检验结论">(g) Cloglog 曲线检验结论</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>lung.survobj <span class="ot">&lt;-</span> <span class="fu">Surv</span>(lungdat<span class="sc">$</span>time, lungdat<span class="sc">$</span>status)</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>lung.kmph.ecog <span class="ot">&lt;-</span> <span class="fu">survfit</span>(lung.survobj <span class="sc">~</span> <span class="fu">factor</span>(ph.ecogcat), <span class="at">data =</span> lungdat)</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(lung.kmph.ecog, <span class="at">col =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">lty =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">fun =</span> <span class="st">"cloglog"</span>, <span class="at">log =</span> <span class="st">"x"</span>, </span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">"Time (days) on log-scale"</span>, <span class="at">ylab =</span> <span class="st">"log(-log(S(t)))"</span>,</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>     <span class="at">main =</span> <span class="st">"Complementary log-log Plot by ECOG"</span>)</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"bottomright"</span>, <span class="at">legend =</span> <span class="fu">c</span>(<span class="st">"ECOG 0"</span>, <span class="st">"ECOG 1"</span>, <span class="st">"ECOG 2+"</span>), </span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>       <span class="at">col =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">lty =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="hw7_files/figure-html/unnamed-chunk-20-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>图中三条曲线（对应不同 ECOG 评分）基本平行，且在对数时间尺度上趋近于直线。这表明该数据很好地符合 Weibull 分布假设，且各组间满足比例风险（PH）假设。</p>
+</section>
+<section id="h-ecog-评分对-weibull-模型的形状参数-shape-影响" class="level2">
+<h2 class="anchored" data-anchor-id="h-ecog-评分对-weibull-模型的形状参数-shape-影响">(h) ECOG 评分对 Weibull 模型的形状参数 (Shape) 影响</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>we.reg.shape <span class="ot">&lt;-</span> <span class="fu">flexsurvreg</span>(<span class="fu">Surv</span>(time, status) <span class="sc">~</span> <span class="fu">factor</span>(ph.ecogcat), </span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>                            <span class="at">anc =</span> <span class="fu">list</span>(<span class="at">shape =</span> <span class="sc">~</span> <span class="fu">factor</span>(ph.ecogcat)), </span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>                            <span class="at">data =</span> lungdat, <span class="at">dist =</span> <span class="st">"weibull"</span>)</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>we.reg.shape</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Call:
+flexsurvreg(formula = Surv(time, status) ~ factor(ph.ecogcat), 
+    anc = list(shape = ~factor(ph.ecogcat)), data = lungdat, 
+    dist = "weibull")
+
+Estimates: 
+                            data mean  est       L95%      U95%      se      
+shape                             NA     1.3178    1.0085    1.7220    0.1798
+scale                             NA   558.4727  435.3249  716.4574   70.9823
+factor(ph.ecogcat)1           0.4978    -0.2669   -0.5558    0.0221    0.1474
+factor(ph.ecogcat)2           0.2247    -0.7169   -1.0690   -0.3648    0.1797
+shape(factor(ph.ecogcat)1)    0.4978     0.1161   -0.1999    0.4321    0.1612
+shape(factor(ph.ecogcat)2)    0.2247    -0.0926   -0.4454    0.2603    0.1800
+                            exp(est)  L95%      U95%    
+shape                             NA        NA        NA
+scale                             NA        NA        NA
+factor(ph.ecogcat)1           0.7658    0.5736    1.0224
+factor(ph.ecogcat)2           0.4883    0.3433    0.6944
+shape(factor(ph.ecogcat)1)    1.1231    0.8188    1.5405
+shape(factor(ph.ecogcat)2)    0.9116    0.6406    1.2973
+
+N = 227,  Events: 164,  Censored: 63
+Total time at risk: 69522
+Log-likelihood = -1137.741, df = 6
+AIC = 2287.481</code></pre>
+</div>
+</div>
+<p>shape(factor(ph.ecogcat)1) 和 2 的 <span class="math inline">\(p\)</span> 值均大于 0.05（置信区间包含 0），说明 ECOG 评分对生存分布的“形状”没有显著影响，仅影响整体生存时间尺度，验证了标准 Weibull 模型适用。</p>
+</section>
+<section id="i-过去六个月的体重减轻-wtlossyn-对风险和模型形状的影响" class="level2">
+<h2 class="anchored" data-anchor-id="i-过去六个月的体重减轻-wtlossyn-对风险和模型形状的影响">(i) 过去六个月的体重减轻 (wtlossyn) 对风险和模型形状的影响</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>we.reg.wt <span class="ot">&lt;-</span> <span class="fu">flexsurvreg</span>(<span class="fu">Surv</span>(time, status) <span class="sc">~</span> <span class="fu">factor</span>(ph.ecogcat) <span class="sc">+</span> wtlossyn, </span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>                         <span class="at">anc =</span> <span class="fu">list</span>(<span class="at">shape =</span> <span class="sc">~</span> wtlossyn), </span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>                         <span class="at">data =</span> lungdat, <span class="at">dist =</span> <span class="st">"weibull"</span>)</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>we.reg.wt</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Call:
+flexsurvreg(formula = Surv(time, status) ~ factor(ph.ecogcat) + 
+    wtlossyn, anc = list(shape = ~wtlossyn), data = lungdat, 
+    dist = "weibull")
+
+Estimates: 
+                     data mean  est        L95%       U95%       se       
+shape                       NA    1.32125    1.15181    1.51563    0.09252
+scale                       NA  590.07438  460.32188  756.40067   74.76097
+factor(ph.ecogcat)1    0.49765   -0.28865   -0.57608   -0.00122    0.14665
+factor(ph.ecogcat)2    0.21596   -0.71006   -1.03733   -0.38279    0.16698
+wtlossyn               0.12676   -0.02629   -0.28867    0.23609    0.13387
+shape(wtlossyn)        0.12676    0.38120    0.01503    0.74737    0.18683
+                     exp(est)   L95%       U95%     
+shape                       NA         NA         NA
+scale                       NA         NA         NA
+factor(ph.ecogcat)1    0.74928    0.56210    0.99879
+factor(ph.ecogcat)2    0.49161    0.35440    0.68196
+wtlossyn               0.97405    0.74926    1.26628
+shape(wtlossyn)        1.46404    1.01515    2.11145
+
+N = 213,  Events: 151,  Censored: 62
+Total time at risk: 67133
+Log-likelihood = -1053.066, df = 6
+AIC = 2118.131</code></pre>
+</div>
+</div>
+<p>体重减轻对主效应（风险）影响不显著 (<span class="math inline">\(p &gt; 0.05\)</span>)，但其对形状参数的影响显著 (<span class="math inline">\(p &lt; 0.05, \exp(est)=1.46\)</span>)。这意味着体重减轻会改变危险率随时间演变的模式（使分布形状变得更陡峭/偏斜），而不仅是简单地平移生存曲线。</p>
+</section>
+<section id="j-绘制特定无症状且未减重患者的预测生存曲线" class="level2">
+<h2 class="anchored" data-anchor-id="j-绘制特定无症状且未减重患者的预测生存曲线">(j) 绘制特定无症状且未减重患者的预测生存曲线</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>we.final <span class="ot">&lt;-</span> <span class="fu">flexsurvreg</span>(<span class="fu">Surv</span>(time, status) <span class="sc">~</span> <span class="fu">factor</span>(ph.ecogcat) <span class="sc">+</span> wtlossyn, </span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>                        <span class="at">data =</span> lungdat, <span class="at">dist =</span> <span class="st">"weibull"</span>)</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>new_patient <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">ph.ecogcat =</span> <span class="dv">0</span>, <span class="at">wtlossyn =</span> <span class="dv">0</span>)</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(we.final, <span class="at">newdata =</span> new_patient, <span class="at">type =</span> <span class="st">"survival"</span>, <span class="at">ci =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>     <span class="at">main =</span> <span class="st">"Predicted Survival for ECOG=0, wtlossyn=0"</span>,</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">"Time (days)"</span>, <span class="at">ylab =</span> <span class="st">"Predicted Survival Probability"</span>,</span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a>     <span class="at">col =</span> <span class="st">"darkblue"</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="fl">0.5</span>, <span class="at">col =</span> <span class="st">"gray"</span>, <span class="at">lty =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="hw7_files/figure-html/unnamed-chunk-23-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button', {
+    text: function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+  });
+  clipboard.on('success', function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  });
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      return note.innerHTML;
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
